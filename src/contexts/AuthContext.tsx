@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   getMe,
-  getToken,
   login as apiLogin,
+  logout as apiLogout,
   SESSION_EXPIRED_EVENT,
-  setToken,
   verify2FA as apiVerify2FA,
   type AdminUser,
 } from "../services/adminApi";
@@ -27,19 +26,14 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminUser | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => Boolean(getToken()));
+  const [loading, setLoading] = useState(true);
 
+  // Le cookie httpOnly est illisible côté navigateur : on demande à l'API si une session est active.
   const refresh = async () => {
-    if (!getToken()) {
-      setAdmin(null);
-      setLoading(false);
-      return;
-    }
     try {
       const me = await getMe();
       setAdmin(me);
     } catch {
-      setToken(null);
       setAdmin(null);
     } finally {
       setLoading(false);
@@ -48,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
-    // Token expiré ou révoqué (changement de mot de passe...) : retour à l'écran de connexion
+    // Session expirée ou révoquée (changement de mot de passe...) : retour à l'écran de connexion
     const onSessionExpired = () => setAdmin(null);
     window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
@@ -71,8 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
-    setToken(null);
     setAdmin(null);
+    // Le cookie est supprimé par l'API ; en cas d'échec réseau il expirera de lui-même.
+    apiLogout().catch(() => undefined);
   };
 
   return (

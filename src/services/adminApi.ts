@@ -1,22 +1,11 @@
 import { API_URL } from "./api";
 
-const TOKEN_KEY = "barry-admin-token";
-
-export function getToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setToken(token: string | null): void {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignore storage errors
-  }
+// La session admin est un cookie httpOnly posé par l'API : le token n'est jamais accessible au JavaScript.
+// Nettoyage de l'ancien stockage du token (versions précédentes du back-office).
+try {
+  localStorage.removeItem("barry-admin-token");
+} catch {
+  // stockage indisponible : rien à nettoyer
 }
 
 export class ApiError extends Error {
@@ -27,27 +16,29 @@ export class ApiError extends Error {
   }
 }
 
-/** Émis quand l'API rejette le token (expiré ou révoqué) : l'AuthContext déconnecte l'admin. */
+/** Émis quand l'API rejette la session (expiré ou révoqué) : l'AuthContext déconnecte l'admin. */
 export const SESSION_EXPIRED_EVENT = "barry-admin-session-expired";
+
+const AUTH_FLOW_PATHS = ["/api/auth/login", "/api/auth/verify-2fa"];
 
 /** Appel HTTP authentifié vers l'API ; lève une ApiError lisible si la réponse n'est pas OK. */
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
-  const token = getToken();
   const headers = new Headers(init.headers);
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  // En-tête exigé par l'API pour accepter le cookie de session (protection CSRF)
+  headers.set("X-Requested-With", "XMLHttpRequest");
   if (init.body && !(init.body instanceof FormData) && !(init.body instanceof URLSearchParams) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+    res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: "include" });
   } catch {
     throw new ApiError(0, "Connexion impossible au serveur. Vérifiez votre réseau et réessayez.");
   }
   if (!res.ok) {
-    if (res.status === 401 && token) {
-      setToken(null);
+    // 401 hors connexion = session expirée ou révoquée (à la connexion, c'est un mauvais identifiant)
+    if (res.status === 401 && !AUTH_FLOW_PATHS.includes(path)) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
     let detail = `Erreur HTTP ${res.status}`;
@@ -69,9 +60,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return res.json();
 }
 
-/** Télécharge un fichier protégé (le header Authorization ne peut pas passer par un simple lien). */
+/** Télécharge un fichier protégé via l'API (le cookie de session n'est accepté qu'avec l'en-tête anti-CSRF). */
 export async function downloadFile(url: string, filename: string): Promise<void> {
-  // Toujours envoyer le token à notre API uniquement, quel que soit l'hôte présent dans l'URL
+  // Toujours interroger notre API, quel que soit l'hôte présent dans l'URL
   const blob = await (await send(new URL(url, API_URL).pathname)).blob();
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -102,21 +93,16 @@ export async function login(username: string, password: string): Promise<TokenRe
   const form = new URLSearchParams();
   form.set("username", username);
   form.set("password", password);
-  const res = await request<TokenResponse>("/api/auth/login", { method: "POST", body: form });
-  if (!res.requires_2fa && res.access_token) {
-    setToken(res.access_token);
-  }
-  return res;
+  return request<TokenResponse>("/api/auth/login", { method: "POST", body: form });
 }
 
-export async function verify2FA(challengeToken: string, code: string): Promise<TokenResponse> {
-  const res = await request<TokenResponse>("/api/auth/verify-2fa", {
+export const verify2FA = (challengeToken: string, code: string) =>
+  request<TokenResponse>("/api/auth/verify-2fa", {
     method: "POST",
     body: JSON.stringify({ challengeToken, code }),
   });
-  setToken(res.access_token);
-  return res;
-}
+
+export const logout = () => request<void>("/api/auth/logout", { method: "POST" });
 
 export const getMe = () => request<AdminUser>("/api/auth/me");
 
@@ -140,14 +126,11 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
     body: JSON.stringify({ currentPassword, newPassword }),
   });
 
-export async function changeUsername(currentPassword: string, newUsername: string): Promise<TokenResponse> {
-  const res = await request<TokenResponse>("/api/auth/username", {
+export const changeUsername = (currentPassword: string, newUsername: string) =>
+  request<TokenResponse>("/api/auth/username", {
     method: "PUT",
     body: JSON.stringify({ currentPassword, newUsername }),
   });
-  setToken(res.access_token);
-  return res;
-}
 
 // --- Sections ---
 export interface SectionSummary {
