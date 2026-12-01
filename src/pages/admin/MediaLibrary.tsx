@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import { Copy, Trash2, Upload } from "lucide-react";
 import { deleteMedia, listMedia, uploadMedia, type MediaItem } from "../../services/adminApi";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { useToast } from "../../contexts/toast";
 
 export default function MediaLibrary() {

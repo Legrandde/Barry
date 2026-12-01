@@ -30,6 +30,7 @@ import {
   deleteProspect,
   deleteProspectDocument,
   deleteProspectInteraction,
+  downloadProspectDocument,
   getProspect,
   updateProspect,
   uploadProspectDocument,
@@ -40,8 +41,8 @@ import {
   type ProspectStatus,
 } from "../../services/prospectApi";
 import { useToast } from "../../contexts/toast";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
-import ProspectFormModal from "../../component/admin/prospection/ProspectFormModal";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import ProspectFormModal from "../../components/admin/prospection/ProspectFormModal";
 import {
   formatDateTime,
   formatFileSize,
@@ -53,7 +54,7 @@ import {
   PRIORITY_MAP,
   PROSPECT_STATUSES,
   STATUS_MAP,
-} from "../../component/admin/prospection/prospectConstants";
+} from "../../components/admin/prospection/prospectConstants";
 
 export default function ProspectDetailPage() {
   const { id } = useParams();
@@ -689,15 +690,18 @@ export default function ProspectDetailPage() {
                       <p className="text-[11px] text-gray-400">{formatFileSize(doc.size)}</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <a
-                        href={doc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 rounded text-gray-500 hover:text-amber-500 hover:bg-gray-200/60 dark:hover:bg-gray-800"
-                        title="Ouvrir / Télécharger"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadProspectDocument(doc).catch((err) =>
+                            toast.error(err instanceof Error ? err.message : "Téléchargement impossible."),
+                          )
+                        }
+                        className="p-1.5 rounded text-gray-500 hover:text-amber-500 hover:bg-gray-200/60 dark:hover:bg-gray-800 cursor-pointer"
+                        title="Télécharger"
                       >
                         <Download className="w-3.5 h-3.5" />
-                      </a>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setDocToDelete(doc)}

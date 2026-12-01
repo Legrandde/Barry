@@ -27,7 +27,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Émis quand l'API rejette le token (expiré ou révoqué) : l'AuthContext déconnecte l'admin. */
+export const SESSION_EXPIRED_EVENT = "barry-admin-session-expired";
+
+/** Appel HTTP authentifié vers l'API ; lève une ApiError lisible si la réponse n'est pas OK. */
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const token = getToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -35,8 +39,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Connexion impossible au serveur. Vérifiez votre réseau et réessayez.");
+  }
   if (!res.ok) {
+    if (res.status === 401 && token) {
+      setToken(null);
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
     let detail = `Erreur HTTP ${res.status}`;
     try {
       const body = await res.json();
@@ -47,8 +60,27 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, detail);
   }
+  return res;
+}
+
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init);
   if (res.status === 204) return undefined as T;
   return res.json();
+}
+
+/** Télécharge un fichier protégé (le header Authorization ne peut pas passer par un simple lien). */
+export async function downloadFile(url: string, filename: string): Promise<void> {
+  // Toujours envoyer le token à notre API uniquement, quel que soit l'hôte présent dans l'URL
+  const blob = await (await send(new URL(url, API_URL).pathname)).blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 export interface AdminUser {

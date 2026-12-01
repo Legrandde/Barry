@@ -1,26 +1,7 @@
 import { motion } from "framer-motion";
 import type { Variants } from "framer-motion";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Code2, Globe, Mail, Sparkles } from "lucide-react";
-import { GiProgression } from "react-icons/gi";
-import {
-  SiGithub,
-  SiDocker,
-  SiDjango,
-  SiLaravel,
-  SiReact,
-  SiTailwindcss,
-  SiNestjs,
-  SiPostgresql,
-  SiTypescript,
-  SiPython,
-  SiFastapi,
-  SiFlutter,
-  SiLinkedin,
-  SiX,
-  SiInstagram,
-  SiFacebook,
-  SiWhatsapp,
-} from "react-icons/si";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Code2, Globe, Mail, Sparkles, TrendingUp } from "lucide-react";
+import { SiGithub, SiDocker, SiDjango, SiLaravel, SiReact, SiTailwindcss, SiNestjs, SiPostgresql, SiTypescript, SiPython, SiFastapi, SiFlutter, SiLinkedin, SiX, SiInstagram, SiFacebook, SiWhatsapp } from "react-icons/si";
 import type { IconType } from "react-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
@@ -516,7 +497,7 @@ export default function Banner() {
           whileTap={{ scale: 0.98 }}
           className="inline-flex items-center gap-2 px-6 py-3 rounded font-medium transition-colors bg-amber-500 hover:bg-amber-600 text-white"
         >
-          <GiProgression />
+          <TrendingUp />
           {hero.ctaLabel}
         </motion.a>
 

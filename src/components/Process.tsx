@@ -1,16 +1,16 @@
+import { Search, Lightbulb, Code, Rocket, CircleCheck } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaSearch, FaLightbulb, FaCode, FaRocket, FaCheckCircle } from "react-icons/fa";
 
 const PROCESS_ICONS: Record<string, ReactNode> = {
-  search: <FaSearch size={24} />,
-  lightbulb: <FaLightbulb size={24} />,
-  code: <FaCode size={24} />,
-  rocket: <FaRocket size={24} />,
-  check: <FaCheckCircle size={24} />,
-  default: <FaCode size={24} />,
+  search: <Search size={24} />,
+  lightbulb: <Lightbulb size={24} />,
+  code: <Code size={24} />,
+  rocket: <Rocket size={24} />,
+  check: <CircleCheck size={24} />,
+  default: <Code size={24} />,
 };
 
 export default function Process() {

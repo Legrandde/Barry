@@ -1,16 +1,16 @@
+import { Code, Database, Smartphone, Cloud, Wrench } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaCode, FaDatabase, FaMobile, FaCloud, FaTools } from "react-icons/fa";
 import type { ReactNode } from "react";
 
 const SKILL_ICONS: Record<string, ReactNode> = {
-  code: <FaCode size={24} />,
-  database: <FaDatabase size={24} />,
-  mobile: <FaMobile size={24} />,
-  cloud: <FaCloud size={24} />,
-  tools: <FaTools size={24} />,
-  default: <FaCode size={24} />,
+  code: <Code size={24} />,
+  database: <Database size={24} />,
+  mobile: <Smartphone size={24} />,
+  cloud: <Cloud size={24} />,
+  tools: <Wrench size={24} />,
+  default: <Code size={24} />,
 };
 
 export default function Skills() {

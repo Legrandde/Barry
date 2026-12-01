@@ -1,7 +1,7 @@
+import { GraduationCap, Calendar, Award } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaGraduationCap, FaCalendarAlt, FaAward } from "react-icons/fa";
 
 export default function Formation() {
   const { theme } = useTheme();
@@ -64,14 +64,14 @@ export default function Formation() {
                   transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
                   className={`inline-flex p-4 rounded mb-4 ${theme === "dark" ? "bg-amber-500/20" : "bg-amber-100"}`}
                 >
-                  <FaGraduationCap className="text-amber-500" size={32} />
+                  <GraduationCap className="text-amber-500" size={32} />
                 </motion.div>
 
                 <h3 className={`text-xl font-bold mb-2 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{edu.degree}</h3>
                 <p className="text-lg font-semibold mb-3 text-amber-500">{edu.institution}</p>
 
                 <div className={`flex items-center gap-2 mb-4 text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                  <FaCalendarAlt />
+                  <Calendar />
                   <span>{edu.period}</span>
                 </div>
 
@@ -80,7 +80,7 @@ export default function Formation() {
                 {edu.achievements && edu.achievements.length > 0 && (
                   <div className={`pt-4 border-t ${theme === "dark" ? "border-gray-700" : "border-gray-200"}`}>
                     <div className="flex items-center gap-2 mb-2">
-                      <FaAward className="text-amber-500" size={16} />
+                      <Award className="text-amber-500" size={16} />
                       <span className={`text-sm font-semibold ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
                         Réalisations
                       </span>

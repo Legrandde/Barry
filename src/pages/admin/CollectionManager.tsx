@@ -12,7 +12,7 @@ import {
 } from "../../services/adminApi";
 import { CONTENT_CACHE_KEY } from "../../contexts/ContentContext";
 import { useToast } from "../../contexts/toast";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 
 interface AnyItem {
   id: number;

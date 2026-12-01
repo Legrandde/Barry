@@ -26,7 +26,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useToast } from "../../contexts/toast";
 import { getUnreadCount } from "../../services/adminApi";
 import { applyAdminSeo } from "../../services/seo";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 
 const SECTION_LINKS = [
   { key: "site", label: "Site & Coordonnées" },

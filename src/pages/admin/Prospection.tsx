@@ -28,10 +28,10 @@ import {
   type ProspectStatus,
 } from "../../services/prospectApi";
 import { useToast } from "../../contexts/toast";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
-import ProspectCard from "../../component/admin/prospection/ProspectCard";
-import ProspectFormModal from "../../component/admin/prospection/ProspectFormModal";
-import ProspectKanban from "../../component/admin/prospection/ProspectKanban";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import ProspectCard from "../../components/admin/prospection/ProspectCard";
+import ProspectFormModal from "../../components/admin/prospection/ProspectFormModal";
+import ProspectKanban from "../../components/admin/prospection/ProspectKanban";
 import {
   formatShortDate,
   getFollowUpState,
@@ -40,7 +40,7 @@ import {
   PROSPECT_PRIORITIES,
   PROSPECT_STATUSES,
   STATUS_MAP,
-} from "../../component/admin/prospection/prospectConstants";
+} from "../../components/admin/prospection/prospectConstants";
 
 type ViewMode = "gallery" | "list" | "kanban";
 type SortMode = "updated_at" | "created_at" | "next_follow_up_date";

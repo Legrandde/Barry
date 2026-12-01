@@ -1,17 +1,17 @@
+import { Workflow, Users, Award, Code, Clock, Star } from "lucide-react";
 import { motion, useInView, type Variants } from "framer-motion";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaProjectDiagram, FaUsers, FaAward, FaCode, FaClock, FaStar } from "react-icons/fa";
 
 const STAT_ICONS: Record<string, ReactNode> = {
-  projects: <FaProjectDiagram size={40} />,
-  users: <FaUsers size={40} />,
-  award: <FaAward size={40} />,
-  code: <FaCode size={40} />,
-  clock: <FaClock size={40} />,
-  star: <FaStar size={40} />,
-  default: <FaProjectDiagram size={40} />,
+  projects: <Workflow size={40} />,
+  users: <Users size={40} />,
+  award: <Award size={40} />,
+  code: <Code size={40} />,
+  clock: <Clock size={40} />,
+  star: <Star fill="currentColor" size={40} />,
+  default: <Workflow size={40} />,
 };
 
 function AnimatedCounter({ value, suffix, duration = 2 }: { value: number; suffix?: string; duration?: number }) {

@@ -1,5 +1,4 @@
-import { API_URL } from "./api";
-import { ApiError, getToken } from "./adminApi";
+import { downloadFile, request } from "./adminApi";
 
 export type ProspectStatus =
   | "a_prospecter"
@@ -89,30 +88,6 @@ export interface ProspectStats {
 
 export type ProspectPayload = Omit<Prospect, "id" | "createdAt" | "updatedAt">;
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getToken();
-  const headers = new Headers(init.headers);
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (!res.ok) {
-    let detail = `Erreur HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      if (typeof body?.detail === "string") detail = body.detail;
-      else if (Array.isArray(body?.detail)) detail = body.detail.map((e: { msg?: string }) => e.msg).join(", ");
-    } catch {
-      /* ignore */
-    }
-    throw new ApiError(res.status, detail);
-  }
-  if (res.status === 204) return undefined as T;
-  return res.json();
-}
-
 export interface ProspectListParams {
   search?: string;
   status?: string;
@@ -166,3 +141,5 @@ export const uploadProspectDocument = (prospectId: number, file: File) => {
 
 export const deleteProspectDocument = (prospectId: number, docId: number) =>
   request<void>(`/api/admin/prospects/${prospectId}/documents/${docId}`, { method: "DELETE" });
+
+export const downloadProspectDocument = (doc: ProspectDocument) => downloadFile(doc.url, doc.originalName);

@@ -1,8 +1,8 @@
+import { Quote, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaQuoteLeft, FaStar, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 export default function Testimonials() {
   const { theme } = useTheme();
@@ -61,12 +61,12 @@ export default function Testimonials() {
               }`}
             >
               <div className="flex justify-center mb-6">
-                <FaQuoteLeft className="text-amber-500" size={40} />
+                <Quote className="text-amber-500" size={40} />
               </div>
 
               <div className="flex justify-center gap-1 mb-6">
                 {[...Array(current.rating)].map((_, i) => (
-                  <FaStar key={i} className="text-amber-400" size={20} />
+                  <Star fill="currentColor" key={i} className="text-amber-400" size={20} />
                 ))}
               </div>
 
@@ -99,7 +99,7 @@ export default function Testimonials() {
                   } shadow-lg`}
                   aria-label="Témoignage précédent"
                 >
-                  <FaChevronLeft size={20} />
+                  <ChevronLeft size={20} />
                 </button>
                 <button
                   onClick={nextTestimonial}
@@ -108,7 +108,7 @@ export default function Testimonials() {
                   } shadow-lg`}
                   aria-label="Témoignage suivant"
                 >
-                  <FaChevronRight size={20} />
+                  <ChevronRight size={20} />
                 </button>
               </>
             )}

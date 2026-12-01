@@ -1,7 +1,5 @@
-import { FaEnvelope, FaObjectGroup, FaUser } from "react-icons/fa";
+import { Mail, LayoutGrid, User, Phone, MapPin } from "lucide-react";
 import Input from "./Input";
-import { BiPhone } from "react-icons/bi";
-import { CiLocationOn } from "react-icons/ci";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 import { useToast } from "../contexts/toast";
@@ -129,7 +127,7 @@ export default function Contact() {
             onClick={() => track("phone_click")}
             className={`flex self-start gap-6 hover:text-amber-500 transition-colors ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}
           >
-            <BiPhone className="text-amber-500" size={25} />
+            <Phone className="text-amber-500" size={25} />
             <span>{contact.phone}</span>
           </a>
           <a
@@ -137,11 +135,11 @@ export default function Contact() {
             onClick={() => track("email_click")}
             className={`flex self-start gap-6 hover:text-amber-500 transition-colors ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}
           >
-            <FaEnvelope className="text-amber-500" size={25} />
+            <Mail className="text-amber-500" size={25} />
             <span>{contact.email}</span>
           </a>
           <div className={`flex self-start gap-6 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <CiLocationOn className="text-amber-500" size={25} />
+            <MapPin className="text-amber-500" size={25} />
             <span>{contact.location}</span>
           </div>
         </div>
@@ -160,7 +158,7 @@ export default function Contact() {
           />
 
           <Input
-            icons={<FaUser />}
+            icons={<User />}
             type="text"
             name="name"
             value={formData.name}
@@ -168,7 +166,7 @@ export default function Contact() {
             onChangeValue={(val: string) => handleChange("name", val)}
           />
           <Input
-            icons={<FaEnvelope />}
+            icons={<Mail />}
             type="email"
             name="email"
             value={formData.email}
@@ -176,7 +174,7 @@ export default function Contact() {
             onChangeValue={(val: string) => handleChange("email", val)}
           />
           <Input
-            icons={<BiPhone />}
+            icons={<Phone />}
             type="tel"
             name="phone"
             value={formData.phone}
@@ -184,7 +182,7 @@ export default function Contact() {
             onChangeValue={(val: string) => handleChange("phone", val)}
           />
           <Input
-            icons={<FaObjectGroup />}
+            icons={<LayoutGrid />}
             type="text"
             name="subject"
             value={formData.subject}

@@ -1,7 +1,5 @@
+import { Menu, Phone, MapPin, Moon, Sun } from "lucide-react";
 import { useState } from "react";
-import { BiMenu, BiPhone } from "react-icons/bi";
-import { FaLocationDot } from "react-icons/fa6";
-import { FaMoon, FaSun } from "react-icons/fa";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 
@@ -33,11 +31,11 @@ export default function Header() {
         </h1>
         <div className="flex items-center justify-center gap-2 md:gap-12">
           <div className={`md:flex hidden items-center justify-center gap-1 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <FaLocationDot className="text-amber-500" />
+            <MapPin className="text-amber-500" />
             {site.location}
           </div>
           <div className={`flex items-center justify-center gap-1 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <BiPhone className="text-amber-500" />
+            <Phone className="text-amber-500" />
             {site.phone}
           </div>
           <a
@@ -56,10 +54,10 @@ export default function Header() {
             }`}
             aria-label="Toggle theme"
           >
-            {theme === "dark" ? <FaSun size={20} /> : <FaMoon size={20} />}
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
 
-          <BiMenu
+          <Menu
             size={30}
             className={`md:hidden hover:cursor-pointer ${theme === "dark" ? "text-white" : "text-gray-900"}`}
             onClick={() => setMenuDisplay(!menuDisplay)}

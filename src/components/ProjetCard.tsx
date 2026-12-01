@@ -1,5 +1,5 @@
+import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
-import { FaArrowRight } from "react-icons/fa";
 import { useTheme } from "../contexts/ThemeContext";
 
 import type { ProjectItem } from "../types/content";
@@ -56,7 +56,7 @@ export default function ProjectCard({ project, onClick }: ProjectCardProps){
                         {project.description}
                     </p>
                     <button className="p-2 cursor-pointer flex items-center bg-amber-400 hover:bg-amber-500 w-40 gap-4 self-end rounded transition-colors font-medium">
-                        En savoir plus <FaArrowRight />
+                        En savoir plus <ArrowRight />
                     </button>
                 </div>
             </div>

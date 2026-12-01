@@ -1,4 +1,4 @@
-import { FaPhone } from "react-icons/fa6";
+import { Phone } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 
@@ -32,7 +32,7 @@ export default function About() {
             href={about.ctaHref || "#contact"}
             className="inline-flex items-center gap-2 px-6 py-3 w-fit rounded bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors"
           >
-            <FaPhone /> {about.ctaLabel}
+            <Phone /> {about.ctaLabel}
           </a>
         </div>
       </div>

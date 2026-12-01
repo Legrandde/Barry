@@ -1,21 +1,9 @@
 import type { ReactNode } from "react";
-import {
-  FaGithub,
-  FaLinkedin,
-  FaTwitter,
-  FaEnvelope,
-  FaFacebook,
-  FaInstagram,
-  FaYoutube,
-  FaTiktok,
-  FaWhatsapp,
-  FaGlobe,
-} from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaTwitter, FaFacebook, FaInstagram, FaYoutube, FaTiktok, FaWhatsapp } from "react-icons/fa";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 import { track } from "../services/analytics";
-import { FaLocationDot } from "react-icons/fa6";
-import { PhoneCall } from "lucide-react";
+import { PhoneCall, Mail, Globe, MapPin } from "lucide-react";
 
 const SOCIAL_ICONS: Record<string, ReactNode> = {
   github: <FaGithub size={20} />,
@@ -27,8 +15,8 @@ const SOCIAL_ICONS: Record<string, ReactNode> = {
   youtube: <FaYoutube size={20} />,
   tiktok: <FaTiktok size={20} />,
   whatsapp: <FaWhatsapp size={20} />,
-  email: <FaEnvelope size={20} />,
-  website: <FaGlobe size={20} />,
+  email: <Mail size={20} />,
+  website: <Globe size={20} />,
 };
 
 export default function Footer() {
@@ -103,11 +91,11 @@ export default function Footer() {
                 <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.phone}</span>
               </li>
               <li className="flex items-center gap-3">
-                <FaEnvelope className="text-amber-500" />
+                <Mail className="text-amber-500" />
                 <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.email}</span>
               </li>
               <li className="flex items-center gap-3">
-                <FaLocationDot className="text-amber-500" />
+                <MapPin className="text-amber-500" />
                 <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.location}</span>
               </li>
             </ul>

@@ -1,11 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
-import Article from "../pages/Articles";
-import InternetLink from "../component/forms/InternetLink";
-import SmartStore from "../pages/SmartStore";
-import Dashbord from "../pages/Dashbord";
-import Portfolio from "../pages/Portfofio";
-import DetailProject from "../component/DetailProject";
+import Portfolio from "../pages/Portfolio";
 import { ContentProvider } from "../contexts/ContentContext";
 
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
@@ -25,26 +20,6 @@ export const Router = createBrowserRouter([
         <Portfolio />
       </ContentProvider>
     ),
-  },
-  {
-    path: "/Blog/article/:id",
-    element: <Article />,
-  },
-  {
-    path: "/internet-link",
-    element: <InternetLink />,
-  },
-  {
-    path: "/smartStore",
-    element: <SmartStore />,
-  },
-  {
-    path: "/smartStore/dashbord",
-    element: <Dashbord />,
-  },
-  {
-    path: "/detaille",
-    element: <DetailProject />,
   },
   {
     element: lazyPage(() => import("../pages/admin/AdminRoot")),

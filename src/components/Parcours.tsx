@@ -1,7 +1,7 @@
+import { Briefcase, Calendar } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
-import { FaBriefcase, FaCalendarAlt } from "react-icons/fa";
 
 export default function Parcours() {
   const { theme } = useTheme();
@@ -59,13 +59,13 @@ export default function Parcours() {
                 >
                   <div className="flex items-start gap-4 mb-4">
                     <div className={`p-3 rounded ${theme === "dark" ? "bg-amber-500/20" : "bg-amber-100"}`}>
-                      <FaBriefcase className="text-amber-500" size={24} />
+                      <Briefcase className="text-amber-500" size={24} />
                     </div>
                     <div className="flex-1">
                       <h3 className={`text-xl font-bold mb-1 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{exp.title}</h3>
                       <p className="text-lg font-semibold mb-2 text-amber-500">{exp.company}</p>
                       <div className={`flex items-center gap-2 text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                        <FaCalendarAlt />
+                        <Calendar />
                         <span>{exp.period}</span>
                       </div>
                     </div>

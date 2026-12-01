@@ -3,6 +3,7 @@ import {
   getMe,
   getToken,
   login as apiLogin,
+  SESSION_EXPIRED_EVENT,
   setToken,
   verify2FA as apiVerify2FA,
   type AdminUser,
@@ -47,6 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
+    // Token expiré ou révoqué (changement de mot de passe...) : retour à l'écran de connexion
+    const onSessionExpired = () => setAdmin(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, []);
 
   const login = async (username: string, password: string): Promise<LoginResult> => {

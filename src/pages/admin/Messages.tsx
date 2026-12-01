@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, MailOpen, Trash2 } from "lucide-react";
 import { deleteMessage, listMessages, markMessageRead, type ContactMessage } from "../../services/adminApi";
-import ConfirmDialog from "../../component/admin/ConfirmDialog";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { useToast } from "../../contexts/toast";
 
 export default function Messages() {

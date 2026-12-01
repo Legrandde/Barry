@@ -2,8 +2,7 @@ import { motion } from "framer-motion";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 import { track } from "../services/analytics";
-import { FaArrowRight, FaEnvelope } from "react-icons/fa";
-import { PhoneCall } from "lucide-react";
+import { PhoneCall, ArrowRight, Mail } from "lucide-react";
 
 export default function CTA() {
   const { theme } = useTheme();
@@ -78,9 +77,9 @@ export default function CTA() {
               whileTap={{ scale: 0.95 }}
               className="flex items-center gap-2 px-8 py-4 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded transition-colors shadow-lg"
             >
-              <FaEnvelope />
+              <Mail />
               {cta.primaryCtaLabel}
-              <FaArrowRight />
+              <ArrowRight />
             </motion.a>
 
             {cta.secondaryCtaLabel && (

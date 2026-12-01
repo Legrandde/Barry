@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Copy, ShieldCheck, ShieldOff } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { changePassword, changeUsername, disable2FA, enable2FA, setup2FA } from "../../services/adminApi";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/toast";
@@ -178,10 +179,13 @@ export default function AdminAccount() {
 
         {!admin?.totpEnabled && setupData && (
           <form onSubmit={handleEnable2FA} className="space-y-4 pt-2 border-t border-gray-200 dark:border-gray-800">
+            {/* QR code généré localement : le secret ne quitte jamais le navigateur. */}
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(setupData.otpauthUri)}`}
-                alt="QR Code 2FA"
+              <QRCodeSVG
+                value={setupData.otpauthUri}
+                size={160}
+                marginSize={2}
+                title="QR Code 2FA"
                 className="w-44 h-44 rounded-lg border border-gray-200 dark:border-gray-700 bg-white p-2"
               />
               <div className="space-y-2 flex-1 text-sm">
