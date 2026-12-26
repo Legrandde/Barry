@@ -64,6 +64,7 @@ export default function Portfolio() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [preference, setPreference] = useState<Experience | null>(initialPreference);
   const [tourUnsupported, setTourUnsupported] = useState(() => !hasWebGL());
+  const [tourBusy, setTourBusy] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const tourAvailable = site.experience !== "classic" && !tourUnsupported;
   const showTour = tourAvailable && preference !== "classic";
@@ -98,7 +99,7 @@ export default function Portfolio() {
         window.open(`https://wa.me/${site.whatsappNumber}`, "_blank");
       }}
       className={`fixed right-5 p-3 rounded-2xl cursor-pointer bg-green-500 hover:bg-green-600 shadow-lg shadow-green-500/30 transition-colors z-40 ${
-        showTour ? "bottom-28 md:bottom-5" : "bottom-5"
+        showTour ? `bottom-28 md:bottom-5 ${tourBusy ? "hidden" : ""}` : "bottom-5"
       }`}
       aria-label={t("common.whatsapp")}
     >
@@ -114,6 +115,7 @@ export default function Portfolio() {
             onOpenProject={handleProjectClick}
             onOpenContact={() => setContactOpen(true)}
             onClassic={() => chooseExperience("classic")}
+            onBusy={setTourBusy}
             onUnsupported={() => setTourUnsupported(true)}
           />
         </Suspense>

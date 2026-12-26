@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, LayoutList, Moon, Sun } from "lucide-react";
+import { ChevronLeft, ChevronRight, Footprints, LayoutList, Moon, Sun } from "lucide-react";
 import * as THREE from "three";
 import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { useContent } from "../../contexts/content";
@@ -15,6 +15,12 @@ import { cx } from "../ui/styles";
 import { furnish } from "./decor";
 import { buildHall } from "./hall";
 import { ProjectCaption, RoomPanel } from "./TourPanels";
+import GameHud from "./GameHud";
+import Joystick from "./Joystick";
+import { GAME_IDLE, type GameMode, type GameState, type MiniGame } from "./games";
+import { buildHoops } from "./hoops";
+import { buildPenalty } from "./penalty";
+import { createWalker, type Obstacle } from "./walker";
 import {
   FRAME_H,
   FRAME_W,
@@ -26,8 +32,13 @@ import {
   buildLayout,
   buildSegments,
   buildWorld,
+  gameCenterZ,
+  gamePose,
+  hoopsRoomOf,
   poseAt,
+  salonOf,
   stopPoses,
+  type Pose,
   type RoomKey,
   type TourStop,
   type Viewport,
@@ -37,10 +48,14 @@ interface VirtualTourProps {
   onOpenProject: (project: ProjectItem) => void;
   onOpenContact: () => void;
   onClassic: () => void;
+  /** L'écran est occupé (hall ou terrain de jeu sur téléphone) : pas de bouton flottant par-dessus */
+  onBusy: (busy: boolean) => void;
   /** WebGL indisponible : le parent affiche la page classique */
   onUnsupported: () => void;
 }
 
+// Téléphone tenu en paysage : très peu de hauteur, l'interface se tasse
+const SHORT_QUERY = "(max-height: 500px)";
 const SMALL_QUERY = "(max-width: 819px), (orientation: portrait) and (max-width: 1100px)";
 
 // Ancres du site classique → salle de la visite
@@ -104,6 +119,8 @@ export default function VirtualTour(props: VirtualTourProps) {
   const content = useContent();
   const { visibility, projects, hero } = content;
   const compact = useMediaQuery(SMALL_QUERY);
+  const short = useMediaQuery(SHORT_QUERY);
+  const touchScreen = useMediaQuery("(pointer: coarse)") || compact;
   const callbacks = useRef(props);
   useEffect(() => {
     callbacks.current = props;
@@ -126,7 +143,11 @@ export default function VirtualTour(props: VirtualTourProps) {
 
   const stops = useMemo<TourStop[]>(
     () =>
-      rooms.flatMap((room): TourStop[] => (room === "projects" ? [{ room }, ...projects.items.map((_, k) => ({ room, project: k }))] : [{ room }])),
+      rooms.flatMap((room): TourStop[] => {
+        if (room === "projects") return [{ room }, ...projects.items.map((_, k) => ({ room, project: k }))];
+        if (room === salonOf(rooms)) return [{ room }, { room, game: "penalty" }];
+        return room === hoopsRoomOf(rooms) ? [{ room }, { room, game: "hoops" }] : [{ room }];
+      }),
     [rooms, projects.items]
   );
   const layout = useMemo(() => buildLayout(rooms, projects.items.length, compact), [rooms, projects.items.length, compact]);
@@ -146,13 +167,16 @@ export default function VirtualTour(props: VirtualTourProps) {
     return Math.max(0, idx);
   };
   const pRef = useRef<number | null>(null);
-  const api = useRef<{ goTo: (i: number) => void; step: (d: number) => void } | null>(null);
+  const api = useRef<{ goTo: (i: number) => void; step: (d: number) => void; play: (mode: Exclude<GameMode, "idle">) => void; quit: () => void; toggleFree: () => void; joystick: (x: number, y: number) => void } | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const mapDotRef = useRef<SVGGElement>(null);
   const [current, setCurrent] = useState(0);
   const [ready, setReady] = useState(false);
   const [moves, setMoves] = useState(0);
+  const [free, setFree] = useState(false);
+  const [freeHint, setFreeHint] = useState(false);
+  const [game, setGame] = useState<GameState>(GAME_IDLE);
 
   // La page ne défile plus : la visite occupe l'écran
   useEffect(() => {
@@ -218,7 +242,26 @@ export default function VirtualTour(props: VirtualTourProps) {
       },
       track
     );
-    furnish(scene, layout, theme, accent, track);
+    const obstacles: Obstacle[] = furnish(scene, layout, theme, accent, track, () => (needsRender = true));
+    // Mini-jeux : penaltys dans le salon, basket dans une autre salle
+    const games = stops.flatMap((s, stop) => {
+      const room = s.game && layout.rooms.find((r) => r.key === s.room);
+      if (!room) return [];
+      const opp = room.side === "left" ? 1 : -1;
+      const zg = gameCenterZ(room);
+      if (s.game === "hoops") return [{ stop, room, opp, zg, game: buildHoops(scene, room, { accent, onChange: setGame }, track) }];
+      const goal = [opp * 3.9, opp * HALF_W].sort((a, b) => a - b);
+      obstacles.push([goal[0], goal[1], zg - 1.6, zg + 1.6]);
+      return [{ stop, room, opp, zg, game: buildPenalty(scene, room, { accent, compact, onChange: setGame }, track) }];
+    });
+    let active: MiniGame | null = null; // partie en cours
+    // Hall : portrait et mâts
+    obstacles.push([-0.6, 0.6, -3.2, -2.7], [-4.5, -4.1, -7.7, -7.3], [2.7, 3.1, -7.7, -7.3]);
+    const walker = createWalker(layout, obstacles);
+    let walking = false;
+    let blend: { from: Pose; start: number } | null = null;
+    let lastPose: Pose = { pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1) };
+    let keepPose: Pose | null = null;
     const finalDoor = buildFinalDoor(scene, layout, accent, track);
     // Hall d'entrée façon affiche : mots géants du titre sur les murs, portrait, logos flottants
     const roleWords = (hero.role || `${hero.firstName} ${hero.lastName}`).trim().split(/\s+/);
@@ -282,7 +325,7 @@ export default function VirtualTour(props: VirtualTourProps) {
       camera.aspect = width / height;
       camera.fov = width < height ? 68 : 55;
       camera.updateProjectionMatrix();
-      const vp: Viewport = { width, height, fov: camera.fov, top: compact ? 64 : 76, bottom: compact ? 150 : 120, fill: compact ? 0.88 : 0.64 };
+      const vp: Viewport = { width, height, fov: camera.fov, top: short ? 50 : compact ? 64 : 76, bottom: short ? 58 : compact ? 150 : 120, fill: compact ? 0.88 : 0.64 };
       const usable = height - vp.top - vp.bottom;
       const maxPx = new Map<RoomKey, number>();
       panelObjects.forEach(({ el }, i) => {
@@ -297,6 +340,8 @@ export default function VirtualTour(props: VirtualTourProps) {
       });
       poses = stopPoses(layout, stops, vp, (room) => ({ w: panelWidth(room) * M_PER_PX, h: (maxPx.get(room) ?? 600) * M_PER_PX }));
       segments = buildSegments(layout, stops, poses);
+      const salon = games.find((g) => stops[g.stop].game === "penalty");
+      keepPose = salon ? gamePose(salon.room, vp, "keep") : null;
       needsRender = true;
     };
 
@@ -327,7 +372,39 @@ export default function VirtualTour(props: VirtualTourProps) {
         veil.style.opacity = "0";
       });
     };
+    const quitGame = () => {
+      if (!active) return;
+      if (active.keeping()) flashVeil();
+      else blend = { from: lastPose, start: performance.now() };
+      active.stop();
+      active = null;
+      needsRender = true;
+    };
+    const setWalking = (on: boolean) => {
+      if (walking === on) return;
+      if (on) walker.enter(lastPose);
+      else {
+        walker.release();
+        p = Math.round(p);
+      }
+      walking = on;
+      glide = null;
+      intro = null;
+      introDone = true;
+      v = 0;
+      look = lookTarget = parallax = parallaxTarget = 0;
+      blend = { from: lastPose, start: performance.now() };
+      setFree(on);
+      setFreeHint(on);
+      needsRender = true;
+    };
+    const toggleFree = () => {
+      quitGame();
+      setWalking(!walking);
+    };
     const goTo = (target: number) => {
+      quitGame();
+      setWalking(false);
       const to = clamp(Math.round(target), 0, last);
       v = 0;
       lookTarget = 0;
@@ -345,20 +422,35 @@ export default function VirtualTour(props: VirtualTourProps) {
       needsRender = true;
     };
     const step = (d: number) => goTo((glide ? glide.to : Math.round(p)) + d);
-    api.current = { goTo, step };
+    const play = (mode: Exclude<GameMode, "idle">) => {
+      const entry = games.find((g) => (stops[g.stop].game === "hoops") === (mode === "hoops"));
+      if (!entry) return;
+      if (mode === "keep" || active?.keeping()) flashVeil(); // la caméra change de côté
+      else if (!active) blend = { from: lastPose, start: performance.now() };
+      glide = null;
+      v = 0;
+      p = entry.stop;
+      look = lookTarget = parallax = parallaxTarget = 0;
+      walker.release();
+      active = entry.game;
+      active.start(mode);
+      needsRender = true;
+    };
+    api.current = { goTo, step, play, quit: quitGame, toggleFree, joystick: walker.joystick };
 
     // Molette / pavé tactile : élan, puis on glisse jusqu'à l'arrêt suivant
     const onWheel = (e: WheelEvent) => {
-      if (dialogOpen() || canScroll(e.target, e.deltaY)) return;
+      if (active || dialogOpen() || canScroll(e.target, e.deltaY)) return;
       if (e.target instanceof Element && e.target.closest("[data-tour-ui]")) return;
       const now = performance.now();
-      if (reducedMotion) {
+      if (reducedMotion && !walking) {
         if (Math.abs(e.deltaY) > 4 && now - lastStepAt > 650) {
           lastStepAt = now;
           step(Math.sign(e.deltaY));
         }
         return;
       }
+      if (walking) return walker.push(clamp(-e.deltaY, -150, 150) * 0.008);
       glide = null;
       const dy = clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -150, 150);
       v = clamp(v + dy * 0.0042, -3, 3);
@@ -370,7 +462,7 @@ export default function VirtualTour(props: VirtualTourProps) {
     // Toucher : glisser verticalement pour marcher, horizontalement pour regarder
     let touch: { x: number; y: number; p0: number; look0: number; mode: "?" | "walk" | "look" | "native"; samples: Array<[number, number]> } | null = null;
     const onTouchStart = (e: TouchEvent) => {
-      if (dialogOpen() || e.touches.length !== 1) return;
+      if (active || walking || dialogOpen() || e.touches.length !== 1) return;
       if (e.target instanceof Element && e.target.closest("[data-tour-ui]")) return;
       const tch = e.touches[0];
       touch = { x: tch.clientX, y: tch.clientY, p0: p, look0: look, mode: "?", samples: [] };
@@ -420,14 +512,25 @@ export default function VirtualTour(props: VirtualTourProps) {
     // Souris : glisser pour regarder, clic sur un cadre pour l'approcher puis l'ouvrir
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const hit = (e: PointerEvent) => {
+    const castRay = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
+      return raycaster.ray;
+    };
+    const hit = (e: PointerEvent) => {
+      castRay(e);
       return raycaster.intersectObjects(pickables, false)[0]?.object as THREE.Mesh | undefined;
     };
     let down: { x: number; y: number; look0: number } | null = null;
+    let lastPt = { x: 0, y: 0 };
     const onDown = (e: PointerEvent) => {
+      if (active) {
+        mount.setPointerCapture(e.pointerId);
+        active.aim(castRay(e));
+        return active.press();
+      }
+      lastPt = { x: e.clientX, y: e.clientY };
       if (e.pointerType !== "mouse") {
         down = { x: e.clientX, y: e.clientY, look0: look };
         return;
@@ -437,6 +540,18 @@ export default function VirtualTour(props: VirtualTourProps) {
       down = { x: e.clientX, y: e.clientY, look0: look };
     };
     const onMove = (e: PointerEvent) => {
+      if (active) {
+        renderer.domElement.style.cursor = "crosshair";
+        return active.aim(castRay(e));
+      }
+      if (walking) {
+        if (down && (e.pointerType !== "mouse" || e.buttons)) {
+          walker.turn((-(e.clientX - lastPt.x) / width) * 1.9, (-(e.clientY - lastPt.y) / height) * 1.1);
+          lastPt = { x: e.clientX, y: e.clientY };
+          needsRender = true;
+        } else renderer.domElement.style.cursor = hit(e) ? "pointer" : "grab";
+        return;
+      }
       if (e.pointerType === "mouse") {
         parallaxTarget = (e.clientX / width - 0.5) * 0.035;
         needsRender = true;
@@ -448,10 +563,23 @@ export default function VirtualTour(props: VirtualTourProps) {
       }
     };
     const onUp = (e: PointerEvent) => {
+      if (active) {
+        down = null;
+        active.aim(castRay(e));
+        return active.release();
+      }
       const start = down;
       down = null;
       if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 || e.target !== renderer.domElement) return;
       const mesh = hit(e);
+      if (walking) {
+        // Clic sur un cadre : on l'ouvre ; clic au sol : on y marche
+        if (mesh) return callbacks.current.onOpenProject(projects.items[mesh.userData.project as number]);
+        const ray = castRay(e);
+        if (ray.direction.y > -0.03) return;
+        const t0 = -ray.origin.y / ray.direction.y;
+        return walker.walkTo(ray.origin.x + ray.direction.x * t0, ray.origin.z + ray.direction.z * t0);
+      }
       if (!mesh) return;
       const k = mesh.userData.project as number;
       const stopIdx = stops.findIndex((s) => s.project === k);
@@ -462,6 +590,20 @@ export default function VirtualTour(props: VirtualTourProps) {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (dialogOpen() || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      if (active) {
+        const move: Record<string, [number, number]> = { ArrowLeft: [-0.16, 0], ArrowRight: [0.16, 0], ArrowUp: [0, 0.16], ArrowDown: [0, -0.16] };
+        if (move[e.key]) active.nudge(...move[e.key]);
+        else if (e.key === "Escape") quitGame();
+        else if ((e.key === " " || e.key === "Enter") && el?.tagName !== "BUTTON") {
+          if (!e.repeat) active.press();
+        } else return;
+        e.preventDefault();
+        return;
+      }
+      if (walking && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === "Escape") return setWalking(false);
+        if (walker.key(e.code, true)) return e.preventDefault();
+      }
       if (["ArrowDown", "PageDown", "ArrowRight", "s", "d", " "].includes(e.key)) {
         if (e.key === " " && el?.tagName === "BUTTON") return;
         e.preventDefault();
@@ -473,6 +615,12 @@ export default function VirtualTour(props: VirtualTourProps) {
       else if (e.key === "End") goTo(last);
       else if (e.key === "Escape") lookTarget = 0;
     };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      walker.key(e.code, false);
+      if (active && (e.key === " " || e.key === "Enter")) active.release();
+    };
+    const onBlur = () => walker.release();
 
     // Liens internes (#projets, #contact…) : on marche jusqu'à la salle
     const onClick = (e: MouseEvent) => {
@@ -504,6 +652,8 @@ export default function VirtualTour(props: VirtualTourProps) {
     window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("touchend", onTouchEnd);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     document.addEventListener("click", onClick, true);
     const ro = new ResizeObserver(resize);
     ro.observe(mount);
@@ -525,8 +675,26 @@ export default function VirtualTour(props: VirtualTourProps) {
         el.style.pointerEvents = visible && opacity > 0.6 ? "auto" : "none";
         obj.visible = visible;
       };
+      if (walking && !active) {
+        // Balade : le HTML passe devant la 3D, on ne montre que la salle où l'on se trouve, de face
+        panelObjects.forEach(({ el, obj }, i) => {
+          const g = layout.rooms[i];
+          const inside = Math.min(g.z0 - camPos.z, g.doorX === null ? 9 : camPos.z - g.z1);
+          const front = tmp.copy(camPos).sub(g.panelCenter).dot(g.panelNormal);
+          apply(el, obj, front > 0.15 && g.key !== "hero" ? clamp(inside / 0.9, 0, 1) : 0);
+        });
+        captionObjects.forEach(({ el, obj }) => apply(el, obj, clamp((4 - Math.abs(obj.position.z - camPos.z)) / 1.2, 0, 1)));
+        return;
+      }
       panelObjects.forEach(({ el, obj, stop }) => apply(el, obj, clamp(1 - (Math.abs(p - stop) - 0.04) * 2.6, 0, 1)));
       captionObjects.forEach(({ el, obj, stop }) => apply(el, obj, clamp(1.6 - Math.abs(p - stop) * 1.15, 0, 1)));
+    };
+    /** Arrêt correspondant à la position du visiteur en balade (salle, projet ou terrain de jeu) */
+    const stopNear = (at: THREE.Vector3) => {
+      const field = games.find((g) => at.x * g.opp > -1 && Math.abs(at.z - g.zg) < 2.5);
+      if (field) return field.stop;
+      const room = layout.rooms.find((r) => at.z > r.z1) ?? layout.rooms[layout.rooms.length - 1];
+      return Math.max(0, stops.findIndex((s) => s.room === room.key));
     };
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
@@ -565,11 +733,25 @@ export default function VirtualTour(props: VirtualTourProps) {
         hall.animate(now);
         moved = true;
       }
+      if (active?.update(dt)) moved = true;
+      if (walking && !active) {
+        if (dialogOpen()) walker.release();
+        if (walker.update(dt)) moved = true;
+        p = stopNear(walker.pose().pos);
+      }
+      if (blend) moved = true;
       if (!moved && !needsRender) return;
       needsRender = false;
       pRef.current = p;
 
-      const pose = poseAt(p, poses, segments);
+      const pose = active?.keeping() && keepPose ? keepPose : walking && !active ? walker.pose() : poseAt(p, poses, segments);
+      if (blend) {
+        const u = reducedMotion ? 1 : clamp((now - blend.start) / 900, 0, 1);
+        const k = glideEase(u);
+        pose.pos = blend.from.pos.clone().lerp(pose.pos, k);
+        pose.dir = blend.from.dir.clone().lerp(pose.dir, k).normalize();
+        if (u >= 1) blend = null;
+      }
       const pos = pose.pos.clone();
       const dir = pose.dir.clone().applyAxisAngle(Y, look + parallax);
       if (intro) {
@@ -584,6 +766,7 @@ export default function VirtualTour(props: VirtualTourProps) {
           introDone = true;
         }
       }
+      lastPose = { pos: pos.clone(), dir: dir.clone() };
       finalDoor?.(pos.z);
       camera.position.copy(pos);
       camera.lookAt(tmp.copy(pos).add(dir));
@@ -627,6 +810,8 @@ export default function VirtualTour(props: VirtualTourProps) {
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
       document.removeEventListener("click", onClick, true);
       [...panelObjects, ...captionObjects].forEach(({ obj }) => cssScene.remove(obj));
       disposables.forEach((d) => d.dispose());
@@ -635,10 +820,12 @@ export default function VirtualTour(props: VirtualTourProps) {
       canvas.remove();
       css.domElement.remove();
       api.current = null;
+      setGame(GAME_IDLE);
+      setFree(false);
     };
     // initialStop ne sert qu'au premier montage ; t suit i18n.language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stops, layout, hosts, theme, compact, i18n.language, projects.items, hero]);
+  }, [stops, layout, hosts, theme, compact, short, i18n.language, projects.items, hero]);
 
   const currentStop = stops[Math.min(current, stops.length - 1)];
   const currentRoom = currentStop?.room ?? "hero";
@@ -650,10 +837,20 @@ export default function VirtualTour(props: VirtualTourProps) {
     if (!nav || !chip) return;
     nav.scrollTo({ left: chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
   }, [currentRoom]);
+  useEffect(() => {
+    if (!freeHint) return;
+    const id = window.setTimeout(() => setFreeHint(false), 7000);
+    return () => window.clearTimeout(id);
+  }, [freeHint]);
+  const busy = short || !!currentStop?.game || (compact && currentRoom === "hero");
+  useEffect(() => {
+    callbacks.current.onBusy(busy);
+  }, [busy]);
+  useEffect(() => () => callbacks.current.onBusy(false), []);
   const roomIndex = rooms.indexOf(currentRoom);
   const firstStopOf = (room: RoomKey) => stops.findIndex((s) => s.room === room && s.project === undefined);
   const fullName = `${hero.firstName} ${hero.lastName}`.trim();
-  const showHint = ready && moves < 2;
+  const showHint = !short && ready && moves < 2 && !currentStop?.game && !free && !(compact && currentRoom === "hero");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-surface text-ink select-none">
@@ -678,15 +875,28 @@ export default function VirtualTour(props: VirtualTourProps) {
       {/* Barre du haut */}
       <div
         data-tour-ui
-        className={cx("absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-3 px-4 md:px-8 h-16 md:h-[76px] transition-colors duration-500", currentRoom === "hero" && "text-white")}
+        className={cx("absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-3 px-4 md:px-8 transition-colors duration-500", short ? "h-12" : "h-16 md:h-[76px]", currentRoom === "hero" && "dark text-white")}
       >
-        <button type="button" onClick={() => api.current?.goTo(0)} className="text-lg md:text-xl font-bold tracking-tight cursor-pointer" aria-label={fullName}>
-          <span className="text-amber-500">{hero.firstName}</span> {hero.lastName}
+        <button type="button" onClick={() => api.current?.goTo(0)} className="text-lg md:text-xl font-bold tracking-tight cursor-pointer whitespace-nowrap" aria-label={fullName}>
+          <span className="text-amber-500">{hero.firstName}</span> <span className="max-[389px]:hidden">{hero.lastName}</span>
         </button>
         <div className="flex items-center gap-1.5 md:gap-2">
           <LanguageSwitcher />
           <button type="button" onClick={toggleTheme} aria-label={t("tour.theme")} className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-muted transition-colors cursor-pointer">
             {theme === "dark" ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => api.current?.toggleFree()}
+            aria-pressed={free}
+            aria-label={t("tour.free")}
+            className={cx(
+              "inline-flex items-center gap-2 h-10 px-3 md:px-4 rounded-full border text-sm font-medium transition-colors cursor-pointer",
+              free ? "bg-amber-500 border-amber-500 text-white" : "border-line bg-card/80 hover:border-amber-500 hover:text-amber-500"
+            )}
+          >
+            <Footprints className="w-4 h-4" />
+            <span className="max-lg:hidden">{t("tour.free")}</span>
           </button>
           <button
             type="button"
@@ -700,12 +910,12 @@ export default function VirtualTour(props: VirtualTourProps) {
       </div>
 
       {/* Salle en cours + mini-plan */}
-      <div data-tour-ui className="absolute z-20 left-4 md:left-8 top-16 md:top-[78px] pointer-events-none">
+      <div data-tour-ui className={cx("absolute z-20 left-4 md:left-8 pointer-events-none", short ? "top-11" : "top-16 md:top-[78px]")}>
         <p className={cx("font-mono text-[11px] tracking-[0.16em] uppercase", currentRoom === "hero" ? "text-white/70" : "text-ink-muted")} aria-live="polite">
           {String(roomIndex + 1).padStart(2, "0")} / {String(rooms.length).padStart(2, "0")} — <span className={currentRoom === "hero" ? "text-white" : "text-ink"}>{t(`tour.rooms.${currentRoom}`)}</span>
         </p>
       </div>
-      {!compact && (
+      {!compact && !short && (
         <svg data-tour-ui viewBox="-4 0 208 36" className="absolute z-20 right-8 top-[82px] w-[260px] h-[45px] cursor-pointer" role="img" aria-label={t("tour.map")}>
           {layout.rooms.map((room) => {
             const x0 = (-room.z0 / layout.length) * 200;
@@ -734,8 +944,21 @@ export default function VirtualTour(props: VirtualTourProps) {
         </svg>
       )}
 
+      {ready && currentStop?.game && (
+        <GameHud kind={currentStop.game} state={game} compact={compact} short={short} free={free} onPlay={(mode) => api.current?.play(mode)} onQuit={() => api.current?.quit()} onSkip={() => api.current?.step(1)} />
+      )}
+
+      {free && game.mode === "idle" && (
+        <>
+          {freeHint && !currentStop?.game && <p data-tour-ui className={cx("absolute z-10 left-1/2 -translate-x-1/2 w-max max-w-[90vw] px-4 py-2 rounded-full bg-ink/80 text-surface text-[13px] font-medium text-center pointer-events-none", compact ? "top-24" : "bottom-24")}>
+            {touchScreen ? t("tour.freeHintTouch") : t("tour.freeHintDesktop")}
+          </p>}
+          {touchScreen && <Joystick label={t("tour.free")} onMove={(x, y) => api.current?.joystick(x, y)} />}
+        </>
+      )}
+
       {/* Navigation du bas : salles */}
-      <div data-tour-ui className="absolute z-20 bottom-0 inset-x-0 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 pointer-events-none">
+      <div data-tour-ui className={cx("absolute z-20 bottom-0 inset-x-0 flex flex-col items-center gap-3 pointer-events-none", short ? "pb-1.5" : "pb-[max(1rem,env(safe-area-inset-bottom))]")}>
         {showHint && (
           <p className="px-4 py-2 rounded-full bg-ink/80 text-surface text-[13px] font-medium">{compact ? t("tour.hintTouch") : t("tour.hintDesktop")}</p>
         )}

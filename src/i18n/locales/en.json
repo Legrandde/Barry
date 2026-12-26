@@ -111,6 +111,35 @@
     "quote1": "“Code, create, deliver.”",
     "quote2": "“Every detail matters.”",
     "start": "Start",
-    "officeKicker": "Your project starts here"
+    "officeKicker": "Your project starts here",
+    "game": {
+      "title": "Fancy a quick football break?",
+      "intro": "Five penalties. Take them, save them, or carry on with the tour.",
+      "shoot": "Take the shots",
+      "keep": "Play in goal",
+      "skip": "Carry on",
+      "quit": "Leave the game",
+      "again": "Play again",
+      "aim": "Aim, then click to shoot",
+      "aimTouch": "Tap the goal to shoot",
+      "gloves": "Move the gloves to stop the ball",
+      "glovesTouch": "Drag to move the gloves",
+      "goal": "Goal!",
+      "save": "Saved!",
+      "miss": "Missed!",
+      "conceded": "Goal conceded",
+      "scored": "{{count}} scored out of {{total}}",
+      "saved": "{{count}} saved out of {{total}}",
+      "hoopsTitle": "Shoot some hoops?",
+      "hoopsIntro": "Five shots from five spots. Get the power right to score.",
+      "hoopsPlay": "Shoot hoops",
+      "hoopsHelp": "Aim, hold the click, release in the green zone",
+      "hoopsHelpTouch": "Touch and hold, release in the green zone",
+      "basket": "Basket!",
+      "hoopsMiss": "Missed!"
+    },
+    "free": "Free walk",
+    "freeHintDesktop": "WASD or arrows to walk, drag to look around, click the floor to go there",
+    "freeHintTouch": "Joystick to walk, drag to look around"
   }
 }

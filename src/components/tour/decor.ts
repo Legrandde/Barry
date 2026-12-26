@@ -1,7 +1,9 @@
 // Décor intérieur de la visite : mobilier en volumes simples (style low-poly), éclairé par une
 // lumière d'ambiance chaude. Les murs restent non éclairés (dégradés) ; seuls les meubles le sont.
 import * as THREE from "three";
-import { H, HALF_W, type Layout, type RoomGeom } from "./world";
+import { createPlants, type PlantKind } from "./plants";
+import type { Obstacle } from "./walker";
+import { H, HALF_W, gameCenterZ, hoopsRoomOf, salonOf, type Layout, type RoomGeom } from "./world";
 
 type Track = <T extends { dispose: () => void }>(o: T) => T;
 
@@ -75,7 +77,8 @@ function rng(seed: number) {
   };
 }
 
-export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "dark", accent: string, track: Track) {
+export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "dark", accent: string, track: Track, onLoaded: () => void): Obstacle[] {
+  const obstacles: Obstacle[] = [];
   const c = COLORS[theme];
   const rand = rng(7);
 
@@ -144,6 +147,16 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     g.position.set(x, 0, z);
     g.rotation.y = facing;
     scene.add(g);
+    // Emprise au sol pour la balade libre (ombres et abat-jour ignorés ; plante : son pot)
+    const foot = new THREE.Box3();
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.geometry === plane) return;
+      const b = new THREE.Box3().setFromObject(o);
+      if (b.min.y < 1.1) foot.union(b);
+    });
+    if (foot.isEmpty()) foot.setFromCenterAndSize(new THREE.Vector3(x, 0, z), new THREE.Vector3(0.4, 1, 0.4));
+    obstacles.push([foot.min.x, foot.max.x, foot.min.z, foot.max.z]);
     return g;
   };
 
@@ -183,8 +196,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     // Livres et vase
     part(g, box, std(c.books[0]), 0.3, 0.04, 0.22, -0.25, 0.467, 0.02);
     part(g, box, std(c.books[1]), 0.27, 0.035, 0.2, -0.24, 0.505, 0.03).rotation.y = 0.2;
-    part(g, cyl, std("#e8e2d6", { rough: 0.3 }), 0.07, 0.2, 0.07, 0.28, 0.545, -0.05);
-    part(g, ico, std(c.leaves[2], { flat: true }), 0.1, 0.12, 0.1, 0.28, 0.7, -0.05);
+    tablePlant(g, 0.28, 0.445, -0.05);
     return g;
   };
 
@@ -210,9 +222,9 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     return g;
   };
 
-  const plant = (size = 1) => {
+  // Plante simplifiée, seulement si un modèle ne se charge pas
+  const simplePlant = (size: number) => {
     const g = new THREE.Group();
-    shadow(g, 0.55 * size, 0.55 * size);
     part(g, cyl, std(c.pot, { rough: 0.85 }), 0.22 * size, 0.42 * size, 0.22 * size, 0, 0.21 * size, 0);
     part(g, cyl, std(c.pot, { rough: 0.85 }), 0.25 * size, 0.05 * size, 0.25 * size, 0, 0.42 * size, 0);
     part(g, cyl, std(c.soil), 0.2 * size, 0.02, 0.2 * size, 0, 0.43 * size, 0);
@@ -228,6 +240,22 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     }
     part(g, ico, std(c.leaves[1], { flat: true }), 0.26 * size, 0.32 * size, 0.26 * size, 0, 1.45 * size, 0);
     return g;
+  };
+
+  const potted = createPlants(track, onLoaded, simplePlant);
+  const floorKinds: PlantKind[] = ["tall", "calathea", "anthurium"];
+  let plantCount = 0;
+  const plant = (size = 1) => {
+    const g = new THREE.Group();
+    shadow(g, 0.55 * size, 0.55 * size);
+    g.add(potted(floorKinds[plantCount++ % floorKinds.length], size, rand() * Math.PI * 2));
+    return g;
+  };
+  /** Petite plante de table, posée à la hauteur y */
+  const tablePlant = (g: THREE.Group, x: number, y: number, z: number, size = 1) => {
+    const p = potted("small", size, rand() * Math.PI * 2);
+    p.position.set(x, y, z);
+    g.add(p);
   };
 
   const bookshelf = (w = 1.5, h = 2.2) => {
@@ -327,8 +355,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     shadow(g, 1.3, 0.38);
     part(g, box, std(c.wood, { rough: 0.55 }), 1.3, 0.04, 0.36, 0, 0.82, 0);
     legs(g, 1.3, 0.36, 0.82, std(c.metal, { metal: 0.6 }), 0.018);
-    part(g, cyl, std("#e8e2d6", { rough: 0.3 }), 0.08, 0.34, 0.08, -0.4, 1.01, 0);
-    for (let i = 0; i < 4; i++) part(g, cylLow, std(c.leaves[i % 4]), 0.006, 0.4, 0.006, -0.4 + (i - 1.5) * 0.03, 1.32, 0).rotation.z = (i - 1.5) * 0.25;
+    tablePlant(g, -0.4, 0.84, 0, 1.25);
     part(g, sphere, std(accent, { rough: 0.35 }), 0.09, 0.09, 0.09, 0.35, 0.93, 0);
     part(g, box, std(c.books[2]), 0.28, 0.05, 0.2, 0.05, 0.865, 0);
     return g;
@@ -362,12 +389,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     shade.rotation.z = -0.7;
     (shade.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
     part(g, cyl, std("#efe8dc", { rough: 0.3 }), 0.045, 0.1, 0.045, 0.95, 0.84, 0.15);
-    // Petite plante en pot sur le coin
-    part(g, cyl, std(c.pot, { rough: 0.85 }), 0.08, 0.14, 0.08, 1.0, 0.86, -0.22);
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      part(g, ico, std(c.leaves[k % c.leaves.length], { flat: true }), 0.07, 0.1, 0.07, 1.0 + Math.cos(a) * 0.06, 1.0 + (k % 2) * 0.05, -0.22 + Math.sin(a) * 0.06).rotation.set(k, k * 2, 0);
-    }
+    tablePlant(g, 1.0, 0.79, -0.22, 1.2);
     return g;
   };
 
@@ -437,6 +459,9 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
   const faceFromWall = (sign: number) => (sign > 0 ? -Math.PI / 2 : Math.PI / 2);
   const W = HALF_W;
 
+  const keys = layout.rooms.map((r) => r.key);
+  const salon = salonOf(keys);
+  const hoops = hoopsRoomOf(keys);
   layout.rooms.forEach((room, i) => {
     const zc = (room.z0 + room.z1) / 2;
     const len = room.z0 - room.z1;
@@ -461,6 +486,23 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     const farLeftFree = !office && (room.doorX === null || room.doorX - 1.1 > -W + 0.8);
     if (farLeftFree) place(plant(1.25), -W + 0.5, room.z1 + 0.55, 0);
     if (farRightFree) place(plant(1.25), W - 0.5, room.z1 + 0.55, 0);
+
+    if (room.key === salon) {
+      // Coin canapé côté entrée ; le reste du mur est pris par la pelouse de penaltys
+      const zs = gameCenterZ(room) + 4;
+      rug(room, 2.8, 2.6, opp * (W - 1.6), zs, i);
+      place(sofa(2.1, fabric), opp * (W - 0.55), zs, faceFromWall(opp));
+      place(coffeeTable(), opp * (W - 1.75), zs, faceFromWall(opp));
+      return;
+    }
+
+    if (room.key === hoops) {
+      // Coin travail côté entrée ; le terrain de basket occupe le reste du mur
+      const zs = gameCenterZ(room) + 4;
+      place(desk(), opp * (W - 0.42), zs, faceFromWall(opp));
+      place(chair(fabric), opp * (W - 1.2), zs, faceFromWall(opp) + Math.PI - 0.2);
+      return;
+    }
 
     switch (room.key) {
       case "about": {
@@ -529,4 +571,5 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
       }
     }
   });
+  return obstacles;
 }

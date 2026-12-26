@@ -5,11 +5,15 @@ import * as THREE from "three";
 
 export type RoomKey = "hero" | "about" | "services" | "skills" | "projects" | "parcours" | "formation" | "testimonials" | "contact";
 
+export type GameKind = "penalty" | "hoops";
+
 /** Arrêt de la visite : une salle, ou un projet précis dans la galerie. */
 export interface TourStop {
   room: RoomKey;
   /** Index du projet (galerie uniquement) ; absent pour le panneau de la salle */
   project?: number;
+  /** Terrain de jeu de la salle */
+  game?: GameKind;
 }
 
 export interface RoomGeom {
@@ -82,7 +86,7 @@ export function buildLayout(rooms: RoomKey[], projectCount: number, compact = fa
     if (key === "hero") {
       // Carte compacte posée de biais à gauche, tournée vers la caméra (au centre sur téléphone)
       if (compact) {
-        panelCenter = new THREE.Vector3(0, 0.62, z0 - 2.6);
+        panelCenter = new THREE.Vector3(0, 1.1, z0 - 2.6);
         panelNormal = new THREE.Vector3(0, 0.35, 1).normalize();
       } else {
         panelCenter = new THREE.Vector3(-1.2, 1.4, z0 - 3.4);
@@ -116,6 +120,31 @@ export function buildLayout(rooms: RoomKey[], projectCount: number, compact = fa
 export interface Pose {
   pos: THREE.Vector3;
   dir: THREE.Vector3;
+}
+
+/** Salon de la visite : la salle au canapé, qui accueille la pelouse de penaltys. */
+export const salonOf = (rooms: RoomKey[]): RoomKey | undefined => (["parcours", "testimonials", "about"] as RoomKey[]).find((r) => rooms.includes(r));
+/** Salle du panier de basket (jamais le salon) */
+export const hoopsRoomOf = (rooms: RoomKey[]): RoomKey | undefined => (["formation", "skills", "services"] as RoomKey[]).find((r) => rooms.includes(r));
+export const HOOP_Y = 2.6;
+/** Ligne de but : distance à l'axe du bâtiment, et position le long de la salle */
+export const GAME_GOAL_X = 4;
+export const gameCenterZ = (room: RoomGeom) => (room.z0 + room.z1) / 2 - 1.2;
+
+/** Caméra du basket : derrière le tireur, le panier dans le haut de l'image. */
+export function hoopsPose(room: RoomGeom): Pose {
+  const opp = room.side === "left" ? 1 : -1;
+  return { pos: new THREE.Vector3(opp * (HALF_W - 6), 1.75, gameCenterZ(room)), dir: new THREE.Vector3(opp, 0.02, 0).normalize() };
+}
+
+/** Caméra du jeu : derrière le ballon (tireur) ou derrière le but, à travers le mur (gardien). */
+export function gamePose(room: RoomGeom, vp: Viewport, role: "shoot" | "keep"): Pose {
+  const opp = room.side === "left" ? 1 : -1;
+  const tanH = Math.tan(THREE.MathUtils.degToRad(vp.fov / 2)) * (vp.width / vp.height);
+  const fit = 1.75 / tanH;
+  const zg = gameCenterZ(room);
+  if (role === "shoot") return { pos: new THREE.Vector3(opp * (GAME_GOAL_X - Math.min(8.4, Math.max(5.4, fit))), 1.35, zg), dir: new THREE.Vector3(opp, -0.1, 0).normalize() };
+  return { pos: new THREE.Vector3(opp * (GAME_GOAL_X + Math.max(2.7, fit)), 1.25, zg), dir: new THREE.Vector3(-opp, -0.08, 0).normalize() };
 }
 
 export interface Viewport {
@@ -162,6 +191,8 @@ export interface PanelSize {
 export function stopPoses(layout: Layout, stops: TourStop[], vp: Viewport, panel: (room: RoomKey) => PanelSize): Pose[] {
   return stops.map((stop) => {
     const room = layout.rooms.find((r) => r.key === stop.room)!;
+    if (stop.game === "hoops") return hoopsPose(room);
+    if (stop.game) return gamePose(room, vp, "shoot");
     if (stop.room === "hero") return heroCamera(room.z0, vp.width < 820 || vp.width < vp.height);
     if (room.side === "front" && room.doorX === null) {
       // Bureau final : on se tient devant le bureau, l'affiche au-dessus, le tout dans le cadre

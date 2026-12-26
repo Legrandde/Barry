@@ -111,6 +111,35 @@
     "quote1": "« Coder, créer, livrer. »",
     "quote2": "« Chaque détail compte. »",
     "start": "Commencer",
-    "officeKicker": "Votre projet commence ici"
+    "officeKicker": "Votre projet commence ici",
+    "game": {
+      "title": "Une petite pause foot ?",
+      "intro": "Cinq penaltys. Tu tires, tu gardes le but, ou tu passes ton chemin.",
+      "shoot": "Tirer",
+      "keep": "Garder le but",
+      "skip": "Passer mon chemin",
+      "quit": "Quitter le jeu",
+      "again": "Rejouer",
+      "aim": "Vise, puis clique pour tirer",
+      "aimTouch": "Touche le but pour tirer",
+      "gloves": "Bouge les gants pour arrêter le ballon",
+      "glovesTouch": "Glisse ton doigt pour bouger les gants",
+      "goal": "But !",
+      "save": "Arrêt !",
+      "miss": "À côté !",
+      "conceded": "But encaissé",
+      "scored": "{{count}} but(s) sur {{total}}",
+      "saved": "{{count}} arrêt(s) sur {{total}}",
+      "hoopsTitle": "Un petit basket ?",
+      "hoopsIntro": "Cinq tirs, cinq positions. Dose ta puissance pour marquer.",
+      "hoopsPlay": "Tirer au panier",
+      "hoopsHelp": "Vise, maintiens le clic, relâche dans la zone verte",
+      "hoopsHelpTouch": "Touche et maintiens, relâche dans la zone verte",
+      "basket": "Panier !",
+      "hoopsMiss": "Raté !"
+    },
+    "free": "Balade libre",
+    "freeHintDesktop": "ZQSD ou flèches pour marcher, glisser pour regarder, clic au sol pour s'y rendre",
+    "freeHintTouch": "Joystick pour marcher, glisse pour regarder"
   }
 }

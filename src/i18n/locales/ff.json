@@ -111,6 +111,35 @@
     "quote1": "« Winndu, tag, rokku. »",
     "quote2": "« Kala ko famɗi ena fawi. »",
     "start": "Fuɗɗo",
-    "officeKicker": "Golle maa fuɗɗoto ɗoo"
+    "officeKicker": "Golle maa fuɗɗoto ɗoo",
+    "game": {
+      "title": "Aɗa yiɗi fuku seeɗa?",
+      "intro": "Penaltiiji joy. Fiyu, reen, walla jokku laawol maa.",
+      "shoot": "Fiyde",
+      "keep": "Reende",
+      "skip": "Jokkude laawol am",
+      "quit": "Yaltude e fijo ngo",
+      "again": "Fijtude",
+      "aim": "Tiindo, ɓaawo ɗuum dobo ngam fiyde",
+      "aimTouch": "Memu damal ngal ngam fiyde",
+      "gloves": "Dirtin gaŋuuji ɗi ngam nanngude balon oo",
+      "glovesTouch": "Daasu honndu maa ngam dirtinde gaŋuuji ɗi",
+      "goal": "Naatii!",
+      "save": "Nanngaama!",
+      "miss": "Woopii!",
+      "conceded": "Balon oo naatii",
+      "scored": "{{count}} naatii e {{total}}",
+      "saved": "{{count}} nanngaama e {{total}}",
+      "hoopsTitle": "Aɗa yiɗi basket seeɗa?",
+      "hoopsIntro": "Werlagol joy, nokkuuji joy. Etu doole maa ngam naatnude.",
+      "hoopsPlay": "Werlaade e paniyee",
+      "hoopsHelp": "Tiindo, jogo dobol ngol, accu e nokku kecco oo",
+      "hoopsHelpTouch": "Memu jogo, accu e nokku kecco oo",
+      "basket": "Naatii!",
+      "hoopsMiss": "Woopii!"
+    },
+    "free": "Yiilagol",
+    "freeHintDesktop": "ZQSD walla laañe ngam yahde, daasu ngam ndaarde, dobo e leydi ngam yahde ɗoon",
+    "freeHintTouch": "Joystick ngam yahde, daasu ngam ndaarde"
   }
 }

@@ -86,14 +86,16 @@ function HeroPanel({ compact }: PanelProps) {
             <span className="text-amber-500">{hero.lastName}</span>
           </h1>
           <p className={cx("font-semibold text-white/90 mt-4", compact ? "text-lg" : "text-2xl")}>{hero.role}</p>
-          {hero.description && <p className={cx("text-white/70 leading-relaxed mt-3 line-clamp-2", compact ? "text-[14px]" : "text-[15px]")}>{hero.description}</p>}
+          {hero.description && !compact && <p className="text-white/70 leading-relaxed mt-3 line-clamp-2 text-[15px]">{hero.description}</p>}
           <div className="flex flex-wrap gap-3 mt-6">
             <a href={hero.ctaHref || "#projets"} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors">
               {hero.ctaLabel} <ArrowRight size={18} />
             </a>
-            <a href="#contact" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/40 text-white font-semibold hover:border-white hover:bg-white/10 transition-colors">
-              {t("hero.contactMe")}
-            </a>
+            {!compact && (
+              <a href="#contact" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/40 text-white font-semibold hover:border-white hover:bg-white/10 transition-colors">
+                {t("hero.contactMe")}
+              </a>
+            )}
           </div>
           {compact && (
             <p className="mt-6 font-mono text-[12px] tracking-[0.16em] uppercase text-white/60 flex items-center gap-2">
@@ -224,8 +226,8 @@ function ProjectsPanel({ compact }: PanelProps) {
     <div className={panel}>
       <div className={cx(scroll, compact ? "p-6" : "p-12")}>
         <Header eyebrow={projects.eyebrow} title={projects.title} description={projects.description} compact={compact} />
-        <p className="font-mono text-[12px] tracking-[0.16em] uppercase text-ink-muted flex items-center gap-2">
-          {projects.items.length} × <ArrowRight size={14} /> {t("tour.hintDesktop")}
+        <p className={cx("font-mono uppercase text-ink-muted flex items-center gap-2", compact ? "text-[11px] tracking-[0.06em]" : "text-[12px] tracking-[0.16em]")}>
+          <span className="whitespace-nowrap">{projects.items.length} ×</span> <ArrowRight size={14} className="shrink-0" /> {t(compact ? "tour.hintTouch" : "tour.hintDesktop")}
         </p>
       </div>
     </div>

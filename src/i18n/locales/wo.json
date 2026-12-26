@@ -111,6 +111,35 @@
     "quote1": "« Bind, sos, jébbal. »",
     "quote2": "« Lépp lu ndaw am na solo. »",
     "start": "Tàmbali",
-    "officeKicker": "Sa projet dafay tàmbalee fii"
+    "officeKicker": "Sa projet dafay tàmbalee fii",
+    "game": {
+      "title": "Ndax bëgg nga futbal tuuti?",
+      "intro": "Juróomi penalti. Dóor, góol, walla nga dem sa yoon.",
+      "shoot": "Dóor",
+      "keep": "Nekk góol",
+      "skip": "Dem sama yoon",
+      "quit": "Génn ci po mi",
+      "again": "Po waat",
+      "aim": "Diirël, ba noppi nga klike ngir dóor",
+      "aimTouch": "Laalal but bi ngir dóor",
+      "gloves": "Yëngalal gaŋ yi ngir téye bal bi",
+      "glovesTouch": "Diriil sa baaraam ngir yëngal gaŋ yi",
+      "goal": "Bii!",
+      "save": "Téye na ko!",
+      "miss": "Moy na!",
+      "conceded": "Dugg na",
+      "scored": "{{count}} bii ci {{total}}",
+      "saved": "{{count}} téye ci {{total}}",
+      "hoopsTitle": "Ndax bëgg nga basket tuuti?",
+      "hoopsIntro": "Juróomi sànni, juróomi barab. Nattal sa doole ngir dugal.",
+      "hoopsPlay": "Sànni ci panier bi",
+      "hoopsHelp": "Diirël, téyeel klik bi, bàyyi ko ci barab bu wert bi",
+      "hoopsHelpTouch": "Laal te téye, bàyyi ko ci barab bu wert bi",
+      "basket": "Dugg na!",
+      "hoopsMiss": "Moy na!"
+    },
+    "free": "Doxantu",
+    "freeHintDesktop": "ZQSD walla fett yi ngir dox, diriil ngir xool, klike ci suuf ngir dem fa",
+    "freeHintTouch": "Joystick bi ngir dox, diriil ngir xool"
   }
 }

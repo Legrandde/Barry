@@ -1,0 +1,8 @@
+3D models from Poly Haven (https://polyhaven.com), licence CC0 1.0 (public domain).
+
+plant-tall   : potted_plant_02
+plant-small  : potted_plant_04
+calathea     : calathea_orbifolia_01 (variant a)
+anthurium    : anthurium_botany_01 (variant a)
+
+Simplified, quantized and converted to WebP textures with glTF-Transform.
