@@ -1,86 +1,59 @@
 import { Search, Lightbulb, Code, Rocket, CircleCheck } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
-import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
+import { Section, SectionHeader } from "./ui/Section";
+import { card, cx, iconBox } from "./ui/styles";
 
 const PROCESS_ICONS: Record<string, ReactNode> = {
-  search: <Search size={24} />,
-  lightbulb: <Lightbulb size={24} />,
-  code: <Code size={24} />,
-  rocket: <Rocket size={24} />,
-  check: <CircleCheck size={24} />,
-  default: <Code size={24} />,
+  search: <Search size={22} />,
+  lightbulb: <Lightbulb size={22} />,
+  code: <Code size={22} />,
+  rocket: <Rocket size={22} />,
+  check: <CircleCheck size={22} />,
+  default: <Code size={22} />,
+};
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, x: -30 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: "easeOut" } },
 };
 
 export default function Process() {
-  const { theme } = useTheme();
   const { process } = useContent();
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, x: -30 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: "easeOut" } },
-  };
-
   return (
-    <section className={`py-20 px-4 md:px-8 ${theme === "dark" ? "bg-gray-900" : "bg-white"}`} id="process">
-      <div className="max-w-6xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <span className="text-sm font-semibold text-amber-500 uppercase tracking-wide">{process.eyebrow}</span>
-          <h2 className={`text-4xl md:text-5xl font-bold mt-2 mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-            {process.title}
-          </h2>
-          <p className={`text-lg max-w-2xl mx-auto ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            {process.description}
-          </p>
-        </motion.div>
+    <Section id="process">
+      <SectionHeader eyebrow={process.eyebrow} title={process.title} description={process.description} />
 
-        <motion.div variants={containerVariants} initial="hidden" whileInView="visible" viewport={{ once: true }} className="relative">
-          <div className={`hidden md:block absolute left-8 top-0 bottom-0 w-0.5 ${theme === "dark" ? "bg-gray-700" : "bg-gray-300"}`} />
+      <motion.ol variants={containerVariants} initial="hidden" whileInView="visible" viewport={{ once: true }} className="relative space-y-6">
+        {/* Ligne de la frise, alignée sur le centre des numéros */}
+        <div className="hidden md:block absolute left-6 top-6 bottom-6 w-px -translate-x-1/2 bg-line" aria-hidden="true" />
 
-          <div className="space-y-8">
-            {process.steps.map((step, idx) => (
-              <motion.div key={idx} variants={itemVariants} className="relative flex flex-col md:flex-row items-start gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="hidden md:block absolute left-6 w-3 h-3 rounded-full z-10 bg-amber-500" />
+        {process.steps.map((step, idx) => (
+          <motion.li key={idx} variants={itemVariants} className="relative flex flex-col md:flex-row items-start gap-4 md:gap-6">
+            <div className="flex items-center gap-4 md:flex-col md:gap-3">
+              <div className="relative z-10 shrink-0 w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg bg-surface border-2 border-amber-500 text-amber-600 dark:text-amber-400">
+                {step.number}
+              </div>
+              <div className={cx(iconBox, "p-3 md:hidden")}>{PROCESS_ICONS[step.icon] ?? PROCESS_ICONS.default}</div>
+            </div>
 
-                  <div
-                    className={`flex-shrink-0 w-12 h-12 rounded flex items-center justify-center font-bold text-lg ${
-                      theme === "dark" ? "bg-amber-500/20 text-amber-400" : "bg-amber-50 text-amber-600"
-                    }`}
-                  >
-                    {step.number}
-                  </div>
-
-                  <div className={`p-3 rounded ${theme === "dark" ? "bg-gray-800/50" : "bg-gray-50"}`}>
-                    <div className="text-amber-500">{PROCESS_ICONS[step.icon] ?? PROCESS_ICONS.default}</div>
-                  </div>
-                </div>
-
-                <div
-                  className={`flex-1 p-6 rounded ${
-                    theme === "dark" ? "bg-gray-800/30 border border-gray-700/50" : "bg-gray-50 border border-gray-100"
-                  }`}
-                >
-                  <h3 className={`text-xl font-bold mb-2 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{step.title}</h3>
-                  <p className={theme === "dark" ? "text-gray-300" : "text-gray-600"}>{step.description}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </div>
-    </section>
+            <div className={cx(card, "flex-1 p-6 flex gap-4")}>
+              <div className={cx(iconBox, "hidden md:inline-flex p-3 h-fit")}>{PROCESS_ICONS[step.icon] ?? PROCESS_ICONS.default}</div>
+              <div>
+                <h3 className="text-xl font-bold mb-2 text-ink">{step.title}</h3>
+                <p className="text-ink-muted">{step.description}</p>
+              </div>
+            </div>
+          </motion.li>
+        ))}
+      </motion.ol>
+    </Section>
   );
 }

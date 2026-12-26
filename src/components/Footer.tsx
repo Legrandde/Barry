@@ -1,44 +1,56 @@
 import type { ReactNode } from "react";
 import { FaGithub, FaLinkedin, FaTwitter, FaFacebook, FaInstagram, FaYoutube, FaTiktok, FaWhatsapp } from "react-icons/fa";
-import { useTheme } from "../contexts/ThemeContext";
+import { PhoneCall, Mail, Globe, MapPin } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useContent } from "../contexts/content";
 import { track } from "../services/analytics";
-import { PhoneCall, Mail, Globe, MapPin } from "lucide-react";
 
+// Logos de marques : react-icons ; icônes génériques : lucide
 const SOCIAL_ICONS: Record<string, ReactNode> = {
-  github: <FaGithub size={20} />,
-  linkedin: <FaLinkedin size={20} />,
-  twitter: <FaTwitter size={20} />,
-  x: <FaTwitter size={20} />,
-  facebook: <FaFacebook size={20} />,
-  instagram: <FaInstagram size={20} />,
-  youtube: <FaYoutube size={20} />,
-  tiktok: <FaTiktok size={20} />,
-  whatsapp: <FaWhatsapp size={20} />,
-  email: <Mail size={20} />,
-  website: <Globe size={20} />,
+  github: <FaGithub size={18} />,
+  linkedin: <FaLinkedin size={18} />,
+  twitter: <FaTwitter size={18} />,
+  x: <FaTwitter size={18} />,
+  facebook: <FaFacebook size={18} />,
+  instagram: <FaInstagram size={18} />,
+  youtube: <FaYoutube size={18} />,
+  tiktok: <FaTiktok size={18} />,
+  whatsapp: <FaWhatsapp size={18} />,
+  email: <Mail size={18} />,
+  website: <Globe size={18} />,
 };
 
-export default function Footer() {
-  const { theme } = useTheme();
-  const { site, contact } = useContent();
+const QUICK_LINKS = [
+  { href: "#accueil", label: "nav.home", key: "hero" },
+  { href: "#about", label: "nav.about", key: "about" },
+  { href: "#services", label: "nav.services", key: "services" },
+  { href: "#skills", label: "nav.skills", key: "skills" },
+  { href: "#parcours", label: "nav.parcours", key: "parcours" },
+  { href: "#formation", label: "nav.formation", key: "formation" },
+  { href: "#projets", label: "nav.projects", key: "projects" },
+  { href: "#testimonials", label: "nav.testimonials", key: "testimonials" },
+  { href: "#contact", label: "nav.contact", key: "contact" },
+] as const;
 
-  const currentYear = new Date().getFullYear();
+export default function Footer() {
+  const { t } = useTranslation();
+  const { site, contact, visibility, testimonials } = useContent();
+
+  // Pas de lien vers une section masquée (ou des témoignages vides)
+  const links = QUICK_LINKS.filter(
+    (link) => visibility[link.key] !== false && (link.key !== "testimonials" || testimonials.items.length > 0)
+  );
 
   return (
-    <footer
-      className={`w-full border-t ${
-        theme === "dark" ? "bg-gray-900 text-gray-300 border-gray-800" : "bg-white text-gray-800 border-gray-200"
-      }`}
-    >
+    <footer className="w-full border-t border-line bg-surface">
       <div className="max-w-7xl mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
           <div>
-            <h3 className={`text-2xl font-bold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
+            <p className="text-2xl font-bold mb-4 text-ink">
               <span className="text-amber-500">{site.lastName}</span> {site.firstName}
-            </h3>
-            <p className={`mb-4 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>{site.footerDescription}</p>
-            <div className="flex gap-4">
+            </p>
+            <p className="mb-5 text-ink-muted">{site.footerDescription}</p>
+            <div className="flex gap-3">
               {contact.socials.map((social) => (
                 <a
                   key={social.id}
@@ -46,9 +58,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => track("social_click", social.icon)}
-                  className={`p-2 rounded-full transition-colors ${
-                    theme === "dark" ? "bg-gray-800 hover:bg-gray-700 text-white" : "bg-white hover:bg-gray-200 text-gray-800"
-                  }`}
+                  className="p-2.5 rounded-xl border border-line text-ink-body hover:text-amber-500 hover:border-amber-500/50 transition-colors"
                   aria-label={social.label}
                 >
                   {SOCIAL_ICONS[social.icon] ?? SOCIAL_ICONS.website}
@@ -57,58 +67,45 @@ export default function Footer() {
             </div>
           </div>
 
-          <div>
-            <h4 className={`text-xl font-semibold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>Liens rapides</h4>
-            <ul className="space-y-2">
-              {[
-                ["#accueil", "Accueil"],
-                ["#about", "À propos"],
-                ["#services", "Services"],
-                ["#skills", "Compétences"],
-                ["#parcours", "Parcours"],
-                ["#formation", "Formation"],
-                ["#projets", "Projets"],
-                ["#testimonials", "Témoignages"],
-                ["#contact", "Contact"],
-              ].map(([href, label]) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    className={`hover:text-amber-500 transition-colors ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}
-                  >
-                    {label}
+          <nav aria-label={t("footer.quickLinks")}>
+            <h2 className="text-lg font-semibold mb-4 text-ink">{t("footer.quickLinks")}</h2>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-ink-muted hover:text-amber-500 transition-colors">
+                    {t(link.label)}
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
           <div>
-            <h4 className={`text-xl font-semibold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>Contact</h4>
-            <ul className="space-y-3">
+            <h2 className="text-lg font-semibold mb-4 text-ink">{t("footer.contact")}</h2>
+            <ul className="space-y-3 text-ink-muted">
               <li className="flex items-center gap-3">
-                <PhoneCall className="text-amber-500" />
-                <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.phone}</span>
+                <PhoneCall className="w-5 h-5 text-amber-500 shrink-0" />
+                <a href={`tel:${site.phone.replace(/\s+/g, "")}`} className="hover:text-amber-500 transition-colors">
+                  {site.phone}
+                </a>
               </li>
               <li className="flex items-center gap-3">
-                <Mail className="text-amber-500" />
-                <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.email}</span>
+                <Mail className="w-5 h-5 text-amber-500 shrink-0" />
+                <a href={`mailto:${site.email}`} className="hover:text-amber-500 transition-colors">
+                  {site.email}
+                </a>
               </li>
               <li className="flex items-center gap-3">
-                <MapPin className="text-amber-500" />
-                <span className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>{site.location}</span>
+                <MapPin className="w-5 h-5 text-amber-500 shrink-0" />
+                <span>{site.location}</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className={`border-t pt-8 ${theme === "dark" ? "border-gray-800" : "border-gray-300"}`}>
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className={`text-sm ${theme === "dark" ? "text-gray-500" : "text-gray-600"}`}>
-              © {currentYear} {site.lastName} {site.firstName}. Tous droits réservés.
-            </p>
-            <p className={`text-sm ${theme === "dark" ? "text-gray-500" : "text-gray-600"}`}>{site.footerTagline}</p>
-          </div>
+        <div className="border-t border-line pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-ink-muted">
+          <p>{t("footer.rights", { year: new Date().getFullYear(), name: `${site.lastName} ${site.firstName}` })}</p>
+          <p>{site.footerTagline}</p>
         </div>
       </div>
     </footer>

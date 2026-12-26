@@ -1,0 +1,116 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "services": "Services",
+    "skills": "Skills",
+    "parcours": "Experience",
+    "formation": "Education",
+    "projects": "Projects",
+    "testimonials": "Testimonials",
+    "contact": "Contact"
+  },
+  "header": {
+    "contact": "Contact",
+    "toggleTheme": "Toggle theme",
+    "openMenu": "Open menu",
+    "language": "Language"
+  },
+  "projects": {
+    "learnMore": "Learn more",
+    "type": {
+      "web": "Web",
+      "mobile": "Mobile",
+      "desktop": "Desktop",
+      "other": "Other"
+    }
+  },
+  "projectModal": {
+    "close": "Close",
+    "stack": "Stack",
+    "visitSite": "Visit website",
+    "demo": "Demo",
+    "screenshot": "{{title}} — screenshot {{index}}"
+  },
+  "formation": {
+    "achievements": "Achievements"
+  },
+  "testimonials": {
+    "previous": "Previous testimonial",
+    "next": "Next testimonial",
+    "goTo": "Go to testimonial {{index}}"
+  },
+  "contact": {
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "subject": "Subject",
+    "message": "Message...",
+    "sending": "Sending...",
+    "required": "Please fill in all required fields.",
+    "success": "Message sent successfully!",
+    "genericError": "Something went wrong. Please try again later.",
+    "networkError": "Unable to reach the server. Check your connection and try again.",
+    "validationError": "Please check the form fields (name, valid email, subject, message of at least 5 characters).",
+    "sendFailed": "Sending failed. Please try again in a moment."
+  },
+  "footer": {
+    "quickLinks": "Quick links",
+    "contact": "Contact",
+    "rights": "© {{year}} {{name}}. All rights reserved."
+  },
+  "common": {
+    "loading": "Loading...",
+    "whatsapp": "Message on WhatsApp"
+  },
+  "hero": {
+    "contactMe": "Contact me",
+    "available": "Available for new projects",
+    "webMobile": "Web & Mobile",
+    "approach": "Clean, fast, product-minded architecture."
+  },
+  "walkin": {
+    "kicker": "Welcome to my gallery",
+    "hint1": "Scroll to walk forward",
+    "hint2": "Click a project to look closer",
+    "hintFocus1": "Click the project to open it",
+    "hintFocus2": "Esc or click away to step back",
+    "open": "Open the project",
+    "passing": "You are walking past",
+    "allProjects": "See all projects",
+    "previous": "Previous project",
+    "next": "Next project"
+  },
+  "tour": {
+    "classic": "Classic version",
+    "tourMode": "3D tour",
+    "loading": "Opening the tour…",
+    "hintDesktop": "Scroll or use the arrow keys to move",
+    "hintTouch": "Swipe up to move forward",
+    "enter": "Scroll to step inside",
+    "previous": "Previous room",
+    "next": "Next room",
+    "map": "Tour map",
+    "viewProject": "View project",
+    "writeMessage": "Write a message",
+    "close": "Close",
+    "stop": "Room {{current}} of {{total}}",
+    "project": "Project {{current}} / {{total}}",
+    "theme": "Toggle theme",
+    "rooms": {
+      "hero": "Lobby",
+      "about": "About",
+      "services": "Workshop",
+      "skills": "Skills",
+      "projects": "Gallery",
+      "parcours": "Experience",
+      "formation": "Education",
+      "testimonials": "Testimonials",
+      "contact": "Contact"
+    },
+    "quote1": "“Code, create, deliver.”",
+    "quote2": "“Every detail matters.”",
+    "start": "Start",
+    "officeKicker": "Your project starts here"
+  }
+}

@@ -1,90 +1,86 @@
-import { Menu, Phone, MapPin, Moon, Sun } from "lucide-react";
+import { Menu, Phone, MapPin, Moon, Sun, X } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
+import LanguageSwitcher from "./LanguageSwitcher";
+import { button, cx } from "./ui/styles";
+
+const NAV_LINKS = [
+  { href: "#accueil", label: "nav.home", key: "hero" },
+  { href: "#about", label: "nav.about", key: "about" },
+  { href: "#services", label: "nav.services", key: "services" },
+  { href: "#skills", label: "nav.skills", key: "skills" },
+  { href: "#parcours", label: "nav.parcours", key: "parcours" },
+  { href: "#formation", label: "nav.formation", key: "formation" },
+  { href: "#projets", label: "nav.projects", key: "projects" },
+  { href: "#contact", label: "nav.contact", key: "contact" },
+] as const;
 
 export default function Header() {
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { site, visibility } = useContent();
-  const [menuDisplay, setMenuDisplay] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const navLinks = [
-    { href: "#accueil", label: "Accueil", key: "hero" },
-    { href: "#about", label: "À propos", key: "about" },
-    { href: "#services", label: "Services", key: "services" },
-    { href: "#skills", label: "Compétences", key: "skills" },
-    { href: "#parcours", label: "Parcours", key: "parcours" },
-    { href: "#formation", label: "Formation", key: "formation" },
-    { href: "#projets", label: "Projets", key: "projects" },
-    { href: "#contact", label: "Contact", key: "contact" },
-  ].filter((item) => visibility[item.key] !== false);
+  const navLinks = NAV_LINKS.filter((item) => visibility[item.key] !== false);
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full backdrop-blur-sm ${
-        theme === "dark" ? "bg-gray-900/80 border-b border-gray-800" : "bg-white/80 border-b border-gray-200"
-      }`}
-    >
-      <div className="flex p-4 w-full items-center justify-around max-w-7xl mx-auto">
-        <h1 className={`text-xl ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
+    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-surface/80 border-b border-line">
+      <div className="flex px-4 py-3 w-full items-center justify-between gap-4 max-w-7xl mx-auto">
+        <a href="#accueil" className="text-xl text-ink whitespace-nowrap">
           <span className="font-bold text-amber-500">{site.lastName}</span> {site.firstName}
-        </h1>
-        <div className="flex items-center justify-center gap-2 md:gap-12">
-          <div className={`md:flex hidden items-center justify-center gap-1 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <MapPin className="text-amber-500" />
+        </a>
+
+        <div className="flex items-center gap-2 md:gap-6">
+          <div className="lg:flex hidden items-center gap-1.5 text-sm text-ink-body">
+            <MapPin className="w-4 h-4 text-amber-500" />
             {site.location}
           </div>
-          <div className={`flex items-center justify-center gap-1 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <Phone className="text-amber-500" />
+          <a href={`tel:${site.phone.replace(/\s+/g, "")}`} className="sm:flex hidden items-center gap-1.5 text-sm text-ink-body hover:text-amber-500 transition-colors">
+            <Phone className="w-4 h-4 text-amber-500" />
             {site.phone}
-          </div>
-          <a
-            href="#contact"
-            className={`p-2 hover:cursor-pointer hover:bg-amber-500 border border-amber-500 rounded transition-colors ${
-              theme === "dark" ? "bg-gray-800 text-white hover:text-white" : "bg-white text-gray-900 hover:text-white"
-            }`}
-          >
-            Contact
           </a>
+          <a href="#contact" className={cx(button("outline", "sm"), "hidden sm:inline-flex")}>
+            {t("header.contact")}
+          </a>
+
+          <LanguageSwitcher />
 
           <button
             onClick={toggleTheme}
-            className={`p-2 rounded-full transition-colors ${
-              theme === "dark" ? "bg-gray-700 hover:bg-gray-600 text-yellow-400" : "bg-gray-200 hover:bg-gray-300 text-gray-800"
-            }`}
-            aria-label="Toggle theme"
+            className="p-2 rounded-xl text-ink-body hover:bg-surface-muted transition-colors cursor-pointer"
+            aria-label={t("header.toggleTheme")}
           >
-            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            {theme === "dark" ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
           </button>
 
-          <Menu
-            size={30}
-            className={`md:hidden hover:cursor-pointer ${theme === "dark" ? "text-white" : "text-gray-900"}`}
-            onClick={() => setMenuDisplay(!menuDisplay)}
-          />
+          <button
+            className="md:hidden p-2 rounded-xl text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={t("header.openMenu")}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </div>
       </div>
 
-      <div
-        className={`${menuDisplay ? "flex flex-col" : "hidden"} md:flex md:flex-row md:flex-wrap p-4 items-center justify-center gap-x-8 gap-y-2 md:w-[90%] lg:w-[75%] m-auto border-t ${
-          theme === "dark" ? "border-gray-800" : "border-gray-200"
-        }`}
-      >
-        <div className="flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-4 md:gap-8">
+      <nav className={cx(menuOpen ? "flex" : "hidden", "md:flex border-t border-line")}>
+        <ul className="flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-4 md:gap-8 w-full max-w-5xl mx-auto px-4 py-3">
           {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuDisplay(false)}
-              className={`whitespace-nowrap hover:text-amber-500 transition-colors ${
-                theme === "dark" ? "text-gray-300" : "text-gray-700"
-              }`}
-            >
-              {link.label}
-            </a>
+            <li key={link.href}>
+              <a
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="whitespace-nowrap text-sm font-medium text-ink-body hover:text-amber-500 transition-colors"
+              >
+                {t(link.label)}
+              </a>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </nav>
     </header>
   );
 }

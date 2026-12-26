@@ -1,4 +1,5 @@
 import { API_URL } from "./api";
+import type { TranslationLanguage, Translations } from "./translation";
 
 // La session admin est un cookie httpOnly posé par l'API : le token n'est jamais accessible au JavaScript.
 // Nettoyage de l'ancien stockage du token (versions précédentes du back-office).
@@ -159,6 +160,15 @@ export const setSectionVisibility = (key: string, isVisible: boolean) =>
     method: "PUT",
     body: JSON.stringify({ isVisible }),
   });
+
+// --- Traductions du contenu (le français reste la base) ---
+export const getSectionTranslations = (key: string) => request<Translations>(`/api/admin/sections/${key}/translations`);
+export const saveSectionTranslation = (key: string, lang: TranslationLanguage, override: Record<string, unknown>) =>
+  request<Record<string, unknown>>(`/api/admin/sections/${key}/translations/${lang}`, { method: "PUT", body: JSON.stringify(override) });
+export const getItemTranslations = (collection: string, id: number) =>
+  request<Translations>(`/api/admin/${collection}/${id}/translations`);
+export const saveItemTranslation = (collection: string, id: number, lang: TranslationLanguage, override: Record<string, unknown>) =>
+  request<Record<string, unknown>>(`/api/admin/${collection}/${id}/translations/${lang}`, { method: "PUT", body: JSON.stringify(override) });
 
 // --- Collections ---
 export const listCollection = <T extends { id: number }>(collection: string) =>

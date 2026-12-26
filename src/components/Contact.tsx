@@ -1,151 +1,141 @@
 import { Mail, LayoutGrid, User, Phone, MapPin } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import emailjs from "@emailjs/browser";
 import Input from "./Input";
-import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
 import { useToast } from "../contexts/toast";
 import { sendContactMessage } from "../services/api";
 import { track } from "../services/analytics";
-import { useState } from "react";
-import emailjs from "@emailjs/browser";
+import { Section, SectionHeader } from "./ui/Section";
+import { button, cx, field, iconBox } from "./ui/styles";
 
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID ?? "";
 const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID ?? "";
 const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY ?? "";
+const EMAILJS_ENABLED = Boolean(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY);
 
 type Status = "idle" | "loading" | "success" | "error" | "empty";
 
-interface FormData {
+interface ContactFormData {
   name: string;
   email: string;
   phone: string;
   subject: string;
   message: string;
-  website: string; // honeypot anti-spam
+  website: string; // piège anti-spam (champ caché)
+}
+
+const EMPTY_FORM: ContactFormData = { name: "", email: "", phone: "", subject: "", message: "", website: "" };
+
+/** Envoie l'e-mail via EmailJS ; renvoie false s'il n'est pas configuré ou a échoué. */
+async function sendWithEmailJS(data: ContactFormData): Promise<boolean> {
+  // Robot détecté (champ piège rempli) : pas d'e-mail, l'API se charge de l'ignorer
+  if (!EMAILJS_ENABLED || data.website) return false;
+  try {
+    await emailjs.send(
+      EMAILJS_SERVICE_ID,
+      EMAILJS_TEMPLATE_ID,
+      { name: data.name, email: data.email, phone: data.phone, object: data.subject, subject: data.subject, message: data.message },
+      EMAILJS_PUBLIC_KEY
+    );
+    return true;
+  } catch (emailErr) {
+    console.warn("EmailJS indisponible, envoi via l'API :", emailErr);
+    return false;
+  }
 }
 
 export default function Contact() {
-  const { theme } = useTheme();
+  const { t } = useTranslation();
   const { contact } = useContent();
   const toast = useToast();
-
-  const [formData, setFormData] = useState<FormData>({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-    website: "",
-  });
-
+  const [formData, setFormData] = useState<ContactFormData>(EMPTY_FORM);
   const [status, setStatus] = useState<Status>("idle");
-  const [errorMsg, setErrorMsg] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleChange = (name: keyof FormData, value: string): void => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  const handleChange = (name: keyof ContactFormData, value: string) => setFormData((prev) => ({ ...prev, [name]: value }));
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.subject.trim() || !formData.message.trim()) {
       setStatus("empty");
-      toast.error("Veuillez remplir tous les champs obligatoires.");
+      toast.error(t("contact.required"));
       return;
     }
 
     setStatus("loading");
     setErrorMsg("");
 
-    try {
-      await sendContactMessage({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone || undefined,
-        subject: formData.subject,
-        message: formData.message,
-        website: formData.website,
-      });
+    const payload = {
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone || undefined,
+      subject: formData.subject,
+      message: formData.message,
+      website: formData.website,
+    };
 
-      // Envoi EmailJS en parallèle (si configuré dans .env et non-bot)
-      if (!formData.website && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY) {
-        try {
-          await emailjs.send(
-            EMAILJS_SERVICE_ID,
-            EMAILJS_TEMPLATE_ID,
-            {
-              name: formData.name,
-              email: formData.email,
-              phone: formData.phone,
-              object: formData.subject,
-              subject: formData.subject,
-              message: formData.message,
-            },
-            EMAILJS_PUBLIC_KEY
-          );
-        } catch (emailErr) {
-          console.warn("EmailJS warning:", emailErr);
-        }
+    try {
+      if (await sendWithEmailJS(formData)) {
+        // E-mail parti : copie dans le back-office en arrière-plan, sans bloquer le visiteur
+        // (l'API peut être indisponible ou en train de démarrer).
+        sendContactMessage(payload, { keepalive: true }).catch((apiErr) =>
+          console.warn("Copie du message dans le back-office impossible :", apiErr)
+        );
+      } else {
+        // EmailJS absent ou en échec : l'API devient le canal principal
+        await sendContactMessage(payload);
       }
 
       track("contact_form_sent");
       setStatus("success");
-      toast.success("Message envoyé avec succès !");
-      setFormData({ name: "", email: "", phone: "", subject: "", message: "", website: "" });
+      toast.success(t("contact.success"));
+      setFormData(EMPTY_FORM);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : "Une erreur s'est produite.";
+      const msg = error instanceof Error ? error.message : t("contact.genericError");
       setErrorMsg(msg);
       setStatus("error");
       toast.error(msg);
     }
   };
 
+  const contactLinks = [
+    { icon: <Phone size={20} />, label: contact.phone, href: `tel:${contact.phone.replace(/\s+/g, "")}`, event: "phone_click" as const },
+    { icon: <Mail size={20} />, label: contact.email, href: `mailto:${contact.email}`, event: "email_click" as const },
+    { icon: <MapPin size={20} />, label: contact.location },
+  ].filter((link) => link.label?.trim());
+
   return (
-    <div
-      className={`flex p-4 w-full gap-4 flex-col justify-center items-center ${
-        theme === "dark" ? "bg-gray-900" : "bg-transparent"
-      }`}
-      id="contact"
-    >
-      <div className="text-center mb-12">
-        <span className="text-sm font-semibold text-amber-500 uppercase tracking-wide">{contact.eyebrow}</span>
-        <h2 className={`text-4xl md:text-5xl font-bold mt-2 mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-          {contact.title}
-        </h2>
-        <p className={`text-lg max-w-2xl mx-auto ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-          {contact.description}
-        </p>
-      </div>
+    <Section id="contact" tone="muted">
+      <SectionHeader eyebrow={contact.eyebrow} title={contact.title} description={contact.description} />
 
-      <div
-        className={`flex p-6 justify-center m-auto w-full md:w-[80%] flex-col md:flex-row rounded transition-all ${
-          theme === "dark" ? "bg-gray-800/50 border border-gray-700/50" : "bg-white border border-gray-200"
-        }`}
-      >
-        <div className="flex p-4 flex-col gap-4">
-          <a
-            href={`tel:${contact.phone.replace(/\s+/g, "")}`}
-            onClick={() => track("phone_click")}
-            className={`flex self-start gap-6 hover:text-amber-500 transition-colors ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}
-          >
-            <Phone className="text-amber-500" size={25} />
-            <span>{contact.phone}</span>
-          </a>
-          <a
-            href={`mailto:${contact.email}`}
-            onClick={() => track("email_click")}
-            className={`flex self-start gap-6 hover:text-amber-500 transition-colors ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}
-          >
-            <Mail className="text-amber-500" size={25} />
-            <span>{contact.email}</span>
-          </a>
-          <div className={`flex self-start gap-6 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-            <MapPin className="text-amber-500" size={25} />
-            <span>{contact.location}</span>
-          </div>
-        </div>
+      <div className="grid md:grid-cols-[1fr_1.4fr] gap-8 p-6 md:p-8 rounded-3xl bg-surface border border-line">
+        <ul className="flex flex-col gap-5 md:py-4">
+          {contactLinks.map(({ icon, label, href, event }, index) => {
+            const content = (
+              <>
+                <span className={cx(iconBox, "p-3")}>{icon}</span>
+                <span className="break-all">{label}</span>
+              </>
+            );
+            return (
+              <li key={`${index}-${label}`}>
+                {href ? (
+                  <a href={href} onClick={() => event && track(event)} className="flex items-center gap-4 text-ink-body hover:text-amber-500 transition-colors">
+                    {content}
+                  </a>
+                ) : (
+                  <div className="flex items-center gap-4 text-ink-body">{content}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
 
-        <form onSubmit={handleSubmit} className="md:w-[50%] p-4 flex gap-4 flex-col">
-          {/* Champ honeypot anti-spam */}
+        <form onSubmit={handleSubmit} className="flex gap-4 flex-col" noValidate>
+          {/* Champ piège anti-spam : invisible pour un humain */}
           <input
             type="text"
             name="website"
@@ -157,63 +147,32 @@ export default function Contact() {
             aria-hidden="true"
           />
 
-          <Input
-            icons={<User />}
-            type="text"
-            name="name"
-            value={formData.name}
-            placeholder="Nom complet"
-            onChangeValue={(val: string) => handleChange("name", val)}
-          />
-          <Input
-            icons={<Mail />}
-            type="email"
-            name="email"
-            value={formData.email}
-            placeholder="E-mail"
-            onChangeValue={(val: string) => handleChange("email", val)}
-          />
-          <Input
-            icons={<Phone />}
-            type="tel"
-            name="phone"
-            value={formData.phone}
-            placeholder="Téléphone (optionnel)"
-            onChangeValue={(val: string) => handleChange("phone", val)}
-          />
-          <Input
-            icons={<LayoutGrid />}
-            type="text"
-            name="subject"
-            value={formData.subject}
-            placeholder="Objet"
-            onChangeValue={(val: string) => handleChange("subject", val)}
-          />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Input icons={<User size={16} />} type="text" name="name" value={formData.name} placeholder={t("contact.name")} onChangeValue={(v) => handleChange("name", v)} />
+            <Input icons={<Mail size={16} />} type="email" name="email" value={formData.email} placeholder={t("contact.email")} onChangeValue={(v) => handleChange("email", v)} />
+            <Input icons={<Phone size={16} />} type="tel" name="phone" value={formData.phone} placeholder={t("contact.phone")} onChangeValue={(v) => handleChange("phone", v)} />
+            <Input icons={<LayoutGrid size={16} />} type="text" name="subject" value={formData.subject} placeholder={t("contact.subject")} onChangeValue={(v) => handleChange("subject", v)} />
+          </div>
           <textarea
             name="message"
             value={formData.message}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleChange("message", e.target.value)}
-            className={`h-40 p-2 rounded outline-none resize-none ${
-              theme === "dark"
-                ? "bg-gray-700 text-white placeholder-gray-400 border border-gray-600"
-                : "bg-gray-100 text-gray-900 placeholder-gray-500 border border-gray-300"
-            }`}
-            placeholder="Message..."
+            onChange={(e) => handleChange("message", e.target.value)}
+            className={cx(field, "h-40 px-3 py-2.5 resize-none")}
+            placeholder={t("contact.message")}
+            aria-label={t("contact.message")}
           />
 
-          {status === "empty" && <p className="text-red-400 text-sm">Veuillez remplir tous les champs obligatoires.</p>}
-          {status === "success" && <p className="text-green-400 text-sm">Message envoyé avec succès !</p>}
-          {status === "error" && <p className="text-red-400 text-sm">{errorMsg || "Une erreur s'est produite. Réessaie plus tard."}</p>}
+          <div aria-live="polite" className="text-sm empty:hidden">
+            {status === "empty" && <p className="text-red-500">{t("contact.required")}</p>}
+            {status === "success" && <p className="text-green-600 dark:text-green-400">{t("contact.success")}</p>}
+            {status === "error" && <p className="text-red-500">{errorMsg || t("contact.genericError")}</p>}
+          </div>
 
-          <button
-            type="submit"
-            disabled={status === "loading"}
-            className="p-3 bg-amber-400 hover:bg-amber-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold rounded transition-colors cursor-pointer"
-          >
-            {status === "loading" ? "Envoi en cours..." : contact.ctaLabel}
+          <button type="submit" disabled={status === "loading"} className={button("primary", "md")}>
+            {status === "loading" ? t("contact.sending") : contact.ctaLabel}
           </button>
         </form>
       </div>
-    </div>
+    </Section>
   );
 }

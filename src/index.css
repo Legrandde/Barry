@@ -15,16 +15,58 @@ h1, h2, h3 {
   font-family: var(--font-heading);
 }
 
-/* Configuration pour le mode dark */
+/* Couleur d'accent (remplacée par celle du CMS dans services/theme.ts) */
 @theme {
   --color-amber-500: #f59e0b;
   --color-amber-400: #fbbf24;
   --color-amber-600: #d97706;
 }
 
-/* Styles globaux pour le mode dark */
+/*
+ * Jetons de design : une seule définition par couleur, le mode sombre ne change que les valeurs.
+ * Utilisation : bg-surface, bg-surface-muted, bg-card, bg-field, text-ink, text-ink-body,
+ * text-ink-muted, border-line, border-field-line (au lieu de ternaires theme === "dark").
+ */
+:root {
+  --surface: #ffffff;
+  --surface-muted: #f9fafb;
+  --card: #ffffff;
+  --field: #f3f4f6;
+  --field-line: #d1d5db;
+  --ink: #111827;
+  --ink-body: #374151;
+  --ink-muted: #4b5563;
+  --line: #e5e7eb;
+}
+
 .dark {
   color-scheme: dark;
+  --surface: #111827;
+  --surface-muted: #1f2937;
+  --card: rgb(31 41 55 / 0.55);
+  --field: #374151;
+  --field-line: #4b5563;
+  --ink: #ffffff;
+  --ink-body: #d1d5db;
+  --ink-muted: #9ca3af;
+  --line: rgb(75 85 99 / 0.5);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-ink: var(--ink);
+  --color-ink-body: var(--ink-body);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 /* Smooth scroll pour la navigation */

@@ -1,0 +1,116 @@
+{
+  "nav": {
+    "home": "Dalal",
+    "about": "Ci sama mbir",
+    "services": "Liggéey yi",
+    "skills": "Xam-xam yi",
+    "parcours": "Sama yoon",
+    "formation": "Njàng",
+    "projects": "Porose yi",
+    "testimonials": "Seede yi",
+    "contact": "Jokkoo"
+  },
+  "header": {
+    "contact": "Jokkoo",
+    "toggleTheme": "Soppi melo",
+    "openMenu": "Ubbi menu bi",
+    "language": "Làkk"
+  },
+  "projects": {
+    "learnMore": "Xam ci lu ëpp",
+    "type": {
+      "web": "Web",
+      "mobile": "Telefon",
+      "desktop": "Ordinatëer",
+      "other": "Yeneen"
+    }
+  },
+  "projectModal": {
+    "close": "Tëj",
+    "stack": "Jumtukaay yi",
+    "visitSite": "Seet site bi",
+    "demo": "Wone",
+    "screenshot": "{{title}} — nataal {{index}}"
+  },
+  "formation": {
+    "achievements": "Li ma def"
+  },
+  "testimonials": {
+    "previous": "Seede bi jiitu",
+    "next": "Seede bi topp",
+    "goTo": "Dem ci seede {{index}}"
+  },
+  "contact": {
+    "name": "Sa tur ak sa sant",
+    "email": "Imeel",
+    "phone": "Telefon (bu la neexee)",
+    "subject": "Waxtaan wi",
+    "message": "Bataaxal bi...",
+    "sending": "Mi ngi koy yónnee...",
+    "required": "Bindal fépp fu war.",
+    "success": "Bataaxal bi yegg na !",
+    "genericError": "Am na njuumte. Jéemaatal ci kanam.",
+    "networkError": "Mënul jokk ak serwëer bi. Seetal sa connexion te jéemaat.",
+    "validationError": "Seetal li nga bind (tur, imeel bu baax, waxtaan, bataaxal bu am lu mat 5 araf).",
+    "sendFailed": "Yónnee bi antuwul. Jéemaatal ci kanam."
+  },
+  "footer": {
+    "quickLinks": "Lëkkalekaay yu gaaw",
+    "contact": "Jokkoo",
+    "rights": "© {{year}} {{name}}. Sañ-sañ yépp aar nañu."
+  },
+  "common": {
+    "loading": "Mi ngi yeb...",
+    "whatsapp": "Bind ci WhatsApp"
+  },
+  "hero": {
+    "contactMe": "Jokkoo ak man",
+    "available": "Maa ngi waaja ngir porose yu bees",
+    "webMobile": "Web ak Telefon",
+    "approach": "Tabax bu set, bu gaaw te jublu ci porodiwi bi."
+  },
+  "walkin": {
+    "kicker": "Dalal ak jàmm ci sama galeri",
+    "hint1": "Yeegal ngir dox",
+    "hint2": "Bësal ci benn porose ngir jege ko",
+    "hintFocus1": "Bësal ci porose bi ngir ubbi ko",
+    "hintFocus2": "Échap walla bës ci wet ngir dellu",
+    "open": "Ubbi porose bi",
+    "passing": "Yaa ngi romb",
+    "allProjects": "Seet porose yépp",
+    "previous": "Porose bi jiitu",
+    "next": "Porose bi topp"
+  },
+  "tour": {
+    "classic": "Wersiyoŋ bu yàgg",
+    "tourMode": "Wër ci 3D",
+    "loading": "Wër gi mungiy ubbiku…",
+    "hintDesktop": "Wëndeel molette bi walla fetal yi ngir dem kanam",
+    "hintTouch": "Wëndeel ci kaw ngir dem kanam",
+    "enter": "Wëndeel ngir dugg",
+    "previous": "Néeg bi weesu",
+    "next": "Néeg bi ci topp",
+    "map": "Kàrtu wër gi",
+    "viewProject": "Xool liggéey bi",
+    "writeMessage": "Bind bataaxal",
+    "close": "Tëj",
+    "stop": "Néeg {{current}} ci {{total}}",
+    "project": "Liggéey {{current}} / {{total}}",
+    "theme": "Soppi melo bi",
+    "rooms": {
+      "hero": "Bunt bi",
+      "about": "Ci sama mbir",
+      "services": "Liggéeyukaay",
+      "skills": "Xam-xam",
+      "projects": "Galeri",
+      "parcours": "Yoon wi",
+      "formation": "Njàng",
+      "testimonials": "Seede yi",
+      "contact": "Jokkoo"
+    },
+    "quote1": "« Bind, sos, jébbal. »",
+    "quote2": "« Lépp lu ndaw am na solo. »",
+    "start": "Tàmbali",
+    "officeKicker": "Sa projet dafay tàmbalee fii"
+  }
+}

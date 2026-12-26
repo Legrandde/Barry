@@ -4,15 +4,19 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Image as ImageIcon, Penc
 import {
   createCollectionItem,
   deleteCollectionItem,
+  getItemTranslations,
   listCollection,
   listMedia,
   reorderCollection,
+  saveItemTranslation,
   updateCollectionItem,
   type MediaItem,
 } from "../../services/adminApi";
-import { CONTENT_CACHE_KEY } from "../../contexts/ContentContext";
+import { clearContentCache } from "../../services/contentCache";
 import { useToast } from "../../contexts/toast";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import { mergeTranslation, translationDiff, type EditLanguage, type Translations } from "../../services/translation";
+import LanguageTabs from "./LanguageTabs";
 
 interface AnyItem {
   id: number;
@@ -32,6 +36,8 @@ interface FieldDef {
   min?: number;
   max?: number;
   placeholder?: string;
+  /** Texte vu par les visiteurs : modifiable dans les onglets de traduction */
+  translatable?: boolean;
 }
 
 const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>; fields: FieldDef[] }> = {
@@ -52,11 +58,11 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
       isPublished: true,
     },
     fields: [
-      { name: "title", label: "Titre", type: "text", required: true },
+      { name: "title", label: "Titre", type: "text", required: true, translatable: true },
       { name: "slug", label: "Slug (optionnel, généré auto)", type: "text", placeholder: "mon-projet" },
       { name: "type", label: "Type", type: "select", options: ["web", "mobile", "desktop", "other"] },
-      { name: "category", label: "Catégorie", type: "text", placeholder: "Web Development" },
-      { name: "description", label: "Description", type: "textarea" },
+      { name: "category", label: "Catégorie", type: "text", placeholder: "Web Development", translatable: true },
+      { name: "description", label: "Description", type: "textarea", translatable: true },
       { name: "mainImage", label: "Image principale", type: "image", placeholder: "teranga/terangaBanner.png ou URL" },
       { name: "images", label: "Galerie d'images (une URL/chemin par ligne)", type: "lines" },
       { name: "technologies", label: "Technologies (séparées par des virgules)", type: "tags", placeholder: "React, FastAPI, PostgreSQL" },
@@ -70,8 +76,8 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     title: "Services",
     defaults: { title: "", description: "", icon: "web", isPublished: true },
     fields: [
-      { name: "title", label: "Titre", type: "text", required: true },
-      { name: "description", label: "Description", type: "textarea" },
+      { name: "title", label: "Titre", type: "text", required: true, translatable: true },
+      { name: "description", label: "Description", type: "textarea", translatable: true },
       { name: "icon", label: "Icône", type: "select", options: ["web", "mobile", "api", "consulting", "code", "cloud", "design", "default"] },
       { name: "isPublished", label: "Publié sur le portfolio", type: "checkbox" },
     ],
@@ -80,7 +86,7 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     title: "Catégories de compétences",
     defaults: { name: "", icon: "code", skills: [{ name: "", level: 80 }], isPublished: true },
     fields: [
-      { name: "name", label: "Nom de la catégorie", type: "text", required: true, placeholder: "Frontend" },
+      { name: "name", label: "Nom de la catégorie", type: "text", required: true, placeholder: "Frontend", translatable: true },
       { name: "icon", label: "Icône", type: "select", options: ["code", "database", "mobile", "cloud", "tools", "default"] },
       { name: "skills", label: "Compétences", type: "skills" },
       { name: "isPublished", label: "Publié sur le portfolio", type: "checkbox" },
@@ -90,10 +96,10 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     title: "Parcours professionnel",
     defaults: { title: "", company: "", period: "", description: "", technologies: [], isPublished: true },
     fields: [
-      { name: "title", label: "Poste / Rôle", type: "text", required: true },
-      { name: "company", label: "Entreprise", type: "text", required: true },
-      { name: "period", label: "Période", type: "text", required: true, placeholder: "Février 2026 - Juin 2026" },
-      { name: "description", label: "Description", type: "textarea" },
+      { name: "title", label: "Poste / Rôle", type: "text", required: true, translatable: true },
+      { name: "company", label: "Entreprise", type: "text", required: true, translatable: true },
+      { name: "period", label: "Période", type: "text", required: true, placeholder: "Février 2026 - Juin 2026", translatable: true },
+      { name: "description", label: "Description", type: "textarea", translatable: true },
       { name: "technologies", label: "Technologies (séparées par des virgules)", type: "tags", placeholder: "React Native, Django, IoT" },
       { name: "isPublished", label: "Publié sur le portfolio", type: "checkbox" },
     ],
@@ -102,11 +108,11 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     title: "Formations",
     defaults: { degree: "", institution: "", period: "", description: "", achievements: [], isPublished: true },
     fields: [
-      { name: "degree", label: "Diplôme", type: "text", required: true },
-      { name: "institution", label: "Établissement", type: "text", required: true },
-      { name: "period", label: "Période", type: "text", required: true, placeholder: "2024 - 2026" },
-      { name: "description", label: "Description", type: "textarea" },
-      { name: "achievements", label: "Mentions / Réalisations (une par ligne)", type: "lines" },
+      { name: "degree", label: "Diplôme", type: "text", required: true, translatable: true },
+      { name: "institution", label: "Établissement", type: "text", required: true, translatable: true },
+      { name: "period", label: "Période", type: "text", required: true, placeholder: "2024 - 2026", translatable: true },
+      { name: "description", label: "Description", type: "textarea", translatable: true },
+      { name: "achievements", label: "Mentions / Réalisations (une par ligne)", type: "lines", translatable: true },
       { name: "isPublished", label: "Publié sur le portfolio", type: "checkbox" },
     ],
   },
@@ -115,11 +121,11 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     defaults: { name: "", role: "", company: "", image: "", rating: 5, text: "", isPublished: true },
     fields: [
       { name: "name", label: "Nom du client", type: "text", required: true },
-      { name: "role", label: "Poste", type: "text", placeholder: "CEO" },
-      { name: "company", label: "Entreprise", type: "text" },
+      { name: "role", label: "Poste", type: "text", placeholder: "CEO", translatable: true },
+      { name: "company", label: "Entreprise", type: "text", translatable: true },
       { name: "image", label: "Photo", type: "image", placeholder: "URL de la photo" },
       { name: "rating", label: "Note (1 à 5)", type: "number", min: 1, max: 5 },
-      { name: "text", label: "Témoignage", type: "textarea" },
+      { name: "text", label: "Témoignage", type: "textarea", translatable: true },
       { name: "isPublished", label: "Publié sur le portfolio", type: "checkbox" },
     ],
   },
@@ -127,7 +133,7 @@ const SCHEMAS: Record<string, { title: string; defaults: Record<string, unknown>
     title: "Réseaux sociaux",
     defaults: { label: "", url: "", icon: "website", isPublished: true },
     fields: [
-      { name: "label", label: "Libellé", type: "text", required: true, placeholder: "GitHub" },
+      { name: "label", label: "Libellé", type: "text", required: true, placeholder: "GitHub", translatable: true },
       { name: "url", label: "URL", type: "text", required: true, placeholder: "https://github.com/..." },
       {
         name: "icon",
@@ -148,13 +154,7 @@ function itemSubtitle(item: AnyItem): string {
   return String(item.company ?? item.institution ?? item.category ?? item.url ?? item.role ?? "");
 }
 
-function clearFrontCache() {
-  try {
-    localStorage.removeItem(CONTENT_CACHE_KEY);
-  } catch {
-    // ignore storage errors
-  }
-}
+const clearFrontCache = clearContentCache;
 
 export default function CollectionManager() {
   const { collection = "projects" } = useParams();
@@ -167,6 +167,10 @@ export default function CollectionManager() {
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<number | null | undefined>(undefined);
   const [form, setForm] = useState<Record<string, unknown>>({});
+  // Édition d'un élément existant : version française de référence et ses traductions
+  const [baseForm, setBaseForm] = useState<Record<string, unknown>>({});
+  const [itemTranslations, setItemTranslations] = useState<Translations>({});
+  const [editLang, setEditLang] = useState<EditLanguage>("fr");
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<AnyItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -200,6 +204,8 @@ export default function CollectionManager() {
 
   const openCreate = () => {
     setForm(structuredClone(schema.defaults));
+    setEditLang("fr");
+    setItemTranslations({});
     setEditingId(null);
   };
 
@@ -211,7 +217,27 @@ export default function CollectionManager() {
       }
     }
     setForm(next);
+    setBaseForm(next);
+    setEditLang("fr");
+    setItemTranslations({});
     setEditingId(item.id);
+    getItemTranslations(collection, item.id)
+      .then(setItemTranslations)
+      .catch(() => toast.error("Traductions indisponibles pour cet élément."));
+  };
+
+  const translatableFields = schema.fields.filter((f) => f.translatable);
+  const pickTranslatable = (values: Record<string, unknown>) =>
+    Object.fromEntries(translatableFields.map((f) => [f.name, values[f.name]]));
+  const formForLanguage = (lang: EditLanguage, trans = itemTranslations) =>
+    lang === "fr" ? baseForm : mergeTranslation(baseForm, trans[lang]);
+
+  const switchEditLanguage = (next: EditLanguage) => {
+    if (next === editLang) return;
+    const dirty = JSON.stringify(form) !== JSON.stringify(formForLanguage(editLang));
+    if (dirty && !window.confirm("Des modifications non enregistrées seront perdues. Changer de langue ?")) return;
+    setEditLang(next);
+    setForm(formForLanguage(next));
   };
 
   const updateField = (name: string, value: unknown) => {
@@ -247,6 +273,16 @@ export default function CollectionManager() {
     setError("");
     setSaving(true);
     try {
+      if (editingId !== null && editLang !== "fr") {
+        const override = (translationDiff(pickTranslatable(form), pickTranslatable(baseForm)) ?? {}) as Record<string, unknown>;
+        const stored = await saveItemTranslation(collection, editingId, editLang, override);
+        const next = { ...itemTranslations, [editLang]: stored };
+        setItemTranslations(next);
+        setForm(formForLanguage(editLang, next));
+        clearFrontCache();
+        toast.success("Traduction enregistrée !");
+        return;
+      }
       const payload = buildPayload();
       if (editingId === null) {
         await createCollectionItem(collection, payload);
@@ -472,8 +508,12 @@ export default function CollectionManager() {
               </button>
             </div>
 
+            {editingId !== null && translatableFields.length > 0 && (
+              <LanguageTabs value={editLang} onChange={switchEditLanguage} translations={itemTranslations} />
+            )}
+
             <form onSubmit={handleSave} className="space-y-4">
-              {schema.fields.map((field) => {
+              {(editLang === "fr" ? schema.fields : translatableFields).map((field) => {
                 const value = form[field.name];
 
                 if (field.type === "checkbox") {
@@ -724,7 +764,7 @@ export default function CollectionManager() {
                   disabled={saving}
                   className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm cursor-pointer"
                 >
-                  {saving ? "Enregistrement..." : "Enregistrer"}
+                  {saving ? "Enregistrement..." : editLang !== "fr" && editingId !== null ? "Enregistrer la traduction" : "Enregistrer"}
                 </button>
               </div>
             </form>

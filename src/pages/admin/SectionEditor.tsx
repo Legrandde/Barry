@@ -3,15 +3,32 @@ import { useParams } from "react-router-dom";
 import { Check, Eye, EyeOff, GripVertical, Monitor, Moon, Palette, Plus, Save, Sun, Trash2, Type } from "lucide-react";
 import {
   getSection,
+  getSectionTranslations,
   getSectionVisibility,
   patchSection,
+  saveSectionTranslation,
   setSectionVisibility,
   type SectionVisibility,
 } from "../../services/adminApi";
-import { CONTENT_CACHE_KEY } from "../../contexts/ContentContext";
+import { mergeTranslation, translationDiff, type EditLanguage, type Translations } from "../../services/translation";
+import LanguageTabs from "./LanguageTabs";
+import { clearContentCache } from "../../services/contentCache";
 import { useToast } from "../../contexts/toast";
 import { applyTheme, ensureGoogleFont, fontStack } from "../../services/theme";
 import type { HeroLayout, ThemeSection } from "../../types/content";
+
+const EXPERIENCE_OPTIONS: { value: "tour" | "classic"; title: string; subtitle: string }[] = [
+  {
+    value: "tour",
+    title: "Visite virtuelle 3D",
+    subtitle: "Le visiteur parcourt le portfolio salle par salle, comme dans une galerie (molette, glisser, flèches). La page classique reste accessible par un bouton.",
+  },
+  {
+    value: "classic",
+    title: "Page classique",
+    subtitle: "Une seule page qui défile, section après section, avec la bannière choisie dans « Bannière ».",
+  },
+];
 
 const HERO_LAYOUT_OPTIONS: { value: HeroLayout; title: string; subtitle: string }[] = [
   { value: "classic", title: "Classique", subtitle: "Texte à gauche, portrait & logos flottants à droite" },
@@ -19,6 +36,7 @@ const HERO_LAYOUT_OPTIONS: { value: HeroLayout; title: string; subtitle: string 
   { value: "editorial", title: "Éditorial 3 colonnes", subtitle: "Nom à gauche, carte portrait centrale, rôle & stats à droite" },
   { value: "poster", title: "Affiche Portfolio", subtitle: "Typographie géante PORTFOLIO derrière et devant le portrait" },
   { value: "minimal", title: "Minimaliste", subtitle: "Titre éditorial centré très épuré au-dessus du portrait" },
+  { value: "gallery", title: "Galerie immersive 3D", subtitle: "Le visiteur avance dans un couloir 3D où vos projets sont exposés (défilement, clic pour ouvrir)" },
 ];
 
 const ACCENT_PRESETS = [
@@ -59,6 +77,18 @@ const BODY_FONTS = [
 ];
 
 function BannerWireframe({ layout }: { layout: HeroLayout }) {
+  if (layout === "gallery") {
+    // Couloir en perspective : cadres qui rapetissent vers le fond
+    return (
+      <div className="h-16 rounded-md bg-[#26232C] p-2 relative overflow-hidden">
+        <div className="absolute left-2 top-3 w-5 h-4 rounded-sm border border-amber-500 bg-amber-500/30" />
+        <div className="absolute left-9 top-4 w-3 h-2.5 rounded-sm border border-amber-500/80 bg-amber-500/20" />
+        <div className="absolute right-2 top-3 w-5 h-4 rounded-sm border border-amber-500 bg-amber-500/30" />
+        <div className="absolute right-9 top-4 w-3 h-2.5 rounded-sm border border-amber-500/80 bg-amber-500/20" />
+        <div className="absolute left-2 bottom-1.5 w-14 h-1.5 rounded bg-[#F2ECE2]" />
+      </div>
+    );
+  }
   if (layout === "centered") {
     return (
       <div className="h-16 rounded-md bg-gray-100 dark:bg-gray-800/80 p-2 flex flex-col items-center justify-between overflow-hidden">
@@ -148,6 +178,11 @@ export default function SectionEditor() {
   const { key = "site" } = useParams();
   const toast = useToast();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
+  // Contenu français (référence) et traductions ; `data` est la version en cours d'édition
+  const [base, setBase] = useState<Record<string, unknown> | null>(null);
+  const [translations, setTranslations] = useState<Translations>({});
+  const [lang, setLang] = useState<EditLanguage>("fr");
+  const translating = lang !== "fr";
   const [visibility, setVisibility] = useState<SectionVisibility | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -160,17 +195,20 @@ export default function SectionEditor() {
     setLoading(true);
     setNotice("");
     setError("");
-    Promise.all([getSection(key), getSectionVisibility(key)])
-      .then(([content, vis]) => {
-        if (key === "hero") {
-          setData({
-            layout: "classic",
-            availabilityBadge: "Disponible pour nouveaux projets",
-            ...content,
-          });
-        } else {
-          setData(content);
-        }
+    setLang("fr");
+    // La charte graphique n'a pas de texte à traduire
+    const loadTranslations = key === "theme" ? Promise.resolve({}) : getSectionTranslations(key);
+    Promise.all([getSection(key), getSectionVisibility(key), loadTranslations])
+      .then(([content, vis, trans]) => {
+        const initial =
+          key === "hero"
+            ? { layout: "classic", availabilityBadge: "Disponible pour nouveaux projets", ...content }
+            : key === "site"
+              ? { experience: "tour", ...content }
+              : content;
+        setBase(initial);
+        setData(initial);
+        setTranslations(trans);
         setVisibility(vis);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Erreur de chargement."))
@@ -190,11 +228,7 @@ export default function SectionEditor() {
     try {
       const updated = await setSectionVisibility(key, !visibility.isVisible);
       setVisibility(updated);
-      try {
-        localStorage.removeItem(CONTENT_CACHE_KEY);
-      } catch {
-        /* ignore */
-      }
+      clearContentCache();
       const msg = updated.isVisible ? "Section affichée sur le site." : "Section masquée sur le site.";
       setNotice(msg);
       toast.success(msg);
@@ -205,6 +239,19 @@ export default function SectionEditor() {
     }
   };
 
+  const versionOf = (target: EditLanguage, source = base, trans = translations) =>
+    source && target !== "fr" ? mergeTranslation(source, trans[target]) : source;
+
+  const switchLanguage = (next: EditLanguage) => {
+    if (next === lang) return;
+    const dirty = JSON.stringify(data) !== JSON.stringify(versionOf(lang));
+    if (dirty && !window.confirm("Des modifications non enregistrées seront perdues. Changer de langue ?")) return;
+    setLang(next);
+    setData(versionOf(next));
+    setNotice("");
+    setError("");
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!data) return;
@@ -212,16 +259,24 @@ export default function SectionEditor() {
     setNotice("");
     setError("");
     try {
+      if (lang !== "fr") {
+        const override = (translationDiff(data, base) ?? {}) as Record<string, unknown>;
+        const stored = await saveSectionTranslation(key, lang, override);
+        const nextTranslations = { ...translations, [lang]: stored };
+        setTranslations(nextTranslations);
+        setData(versionOf(lang, base, nextTranslations));
+        clearContentCache();
+        setNotice("Traduction enregistrée !");
+        toast.success("Traduction enregistrée !");
+        return;
+      }
       const updated = await patchSection(key, data);
+      setBase(updated);
       setData(updated);
       if (key === "theme") {
         applyTheme(updated as unknown as ThemeSection);
       }
-      try {
-        localStorage.removeItem(CONTENT_CACHE_KEY);
-      } catch {
-        /* ignore */
-      }
+      clearContentCache();
       setNotice("Modifications enregistrées !");
       toast.success("Modifications enregistrées !");
     } catch (err) {
@@ -444,9 +499,49 @@ export default function SectionEditor() {
       )}
 
       {/* ── ÉDITEUR GÉNÉRIQUE + SÉLECTEUR DE BANNIÈRE POUR HERO ── */}
+      {data && key !== "theme" && <LanguageTabs value={lang} onChange={switchLanguage} translations={translations} />}
       {data && key !== "theme" && (
         <form onSubmit={handleSave} className="space-y-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6">
           {Object.entries(data).map(([field, value]) => {
+            if (translating && (typeof value === "boolean" || field === "layout" || field === "experience" || field.toLowerCase().includes("color"))) {
+              return null;
+            }
+            if (key === "site" && field === "experience") {
+              const current = value === "classic" ? "classic" : "tour";
+              return (
+                <div key={field} className="space-y-2.5 pb-2 border-b border-gray-200 dark:border-gray-800">
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Présentation du site</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {EXPERIENCE_OPTIONS.map((opt) => {
+                      const selected = current === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updateField("experience", opt.value)}
+                          className={`text-left p-4 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                            selected
+                              ? "border-amber-500 ring-2 ring-amber-500/25 bg-amber-500/5"
+                              : "border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-semibold text-gray-900 dark:text-white">{opt.title}</span>
+                            {selected && (
+                              <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center">
+                                <Check className="w-3 h-3" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug">{opt.subtitle}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
+
             if (key === "hero" && field === "layout") {
               const currentLayout = (typeof value === "string" ? value : "classic") as HeroLayout;
               return (
@@ -511,19 +606,21 @@ export default function SectionEditor() {
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                         {field} <span className="text-xs text-gray-500">(glisser-déposer pour réordonner)</span>
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => updateField(field, [...items, ""])}
-                        className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Ajouter
-                      </button>
+                      {!translating && (
+                        <button
+                          type="button"
+                          onClick={() => updateField(field, [...items, ""])}
+                          className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Ajouter
+                        </button>
+                      )}
                     </div>
                     <div className="space-y-2">
                       {items.map((item, idx) => (
                         <div
                           key={idx}
-                          draggable
+                          draggable={!translating}
                           onDragStart={() => setDragState({ field, index: idx })}
                           onDragOver={(e) => {
                             e.preventDefault();
@@ -575,14 +672,16 @@ export default function SectionEditor() {
                               className={inputClass}
                             />
                           )}
-                          <button
-                            type="button"
-                            onClick={() => updateField(field, items.filter((_, i) => i !== idx))}
-                            className="p-2 text-red-500 dark:text-red-400 hover:bg-red-500/10 rounded cursor-pointer"
-                            title="Supprimer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {!translating && (
+                            <button
+                              type="button"
+                              onClick={() => updateField(field, items.filter((_, i) => i !== idx))}
+                              className="p-2 text-red-500 dark:text-red-400 hover:bg-red-500/10 rounded cursor-pointer"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -598,7 +697,7 @@ export default function SectionEditor() {
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {field} <span className="text-xs text-gray-500">(glisser-déposer pour réordonner)</span>
                     </label>
-                    {objItems.length > 0 && (
+                    {!translating && objItems.length > 0 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -617,7 +716,7 @@ export default function SectionEditor() {
                     {objItems.map((obj, idx) => (
                       <div
                         key={idx}
-                        draggable
+                        draggable={!translating}
                         onDragStart={() => setDragState({ field, index: idx })}
                         onDragOver={(e) => {
                           e.preventDefault();
@@ -649,17 +748,21 @@ export default function SectionEditor() {
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-grab">
                             <GripVertical className="w-4 h-4" /> Élément #{idx + 1}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => updateField(field, objItems.filter((_, i) => i !== idx))}
-                            className="p-1.5 text-red-500 dark:text-red-400 hover:bg-red-500/10 rounded cursor-pointer"
-                            title="Supprimer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {!translating && (
+                            <button
+                              type="button"
+                              onClick={() => updateField(field, objItems.filter((_, i) => i !== idx))}
+                              className="p-1.5 text-red-500 dark:text-red-400 hover:bg-red-500/10 rounded cursor-pointer"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {Object.entries(obj).map(([subKey, subVal]) => (
+                          {Object.entries(obj)
+                            .filter(([subKey, subVal]) => !translating || (typeof subVal !== "number" && !subKey.toLowerCase().includes("color")))
+                            .map(([subKey, subVal]) => (
                             <div key={subKey} className={subKey === "description" ? "sm:col-span-2" : ""}>
                               <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{subKey}</label>
                               {typeof subVal === "number" ? (
@@ -707,6 +810,7 @@ export default function SectionEditor() {
             }
 
             if (typeof value === "object" && value !== null) {
+              if (translating) return null;
               return (
                 <div key={field}>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -760,7 +864,7 @@ export default function SectionEditor() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white font-semibold cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              {saving ? "Enregistrement..." : "Enregistrer"}
+              {saving ? "Enregistrement..." : translating ? "Enregistrer la traduction" : "Enregistrer"}
             </button>
           </div>
         </form>

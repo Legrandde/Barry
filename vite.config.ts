@@ -8,6 +8,7 @@ const VENDOR_CHUNKS: Record<string, string[]> = {
   'vendor-react': ['react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler'],
   'vendor-motion': ['framer-motion', 'motion-dom', 'motion-utils'],
   'vendor-icons': ['react-icons', 'lucide-react'],
+  'vendor-i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
 }
 
 function vendorChunk(id: string): string | undefined {

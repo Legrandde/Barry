@@ -1,41 +1,31 @@
 import { Phone } from "lucide-react";
-import { useTheme } from "../contexts/ThemeContext";
 import { useContent } from "../contexts/content";
+import { Section, SectionHeader } from "./ui/Section";
+import { button } from "./ui/styles";
 
 export default function About() {
-  const { theme } = useTheme();
   const { about } = useContent();
 
   return (
-    <section className={`py-20 px-4 m-auto max-w-6xl ${theme === "dark" ? "bg-gray-900" : "bg-white"}`} id="about">
+    <Section id="about">
       <div className="flex flex-col md:flex-row gap-12 items-center">
-        <div className="flex-shrink-0">
-          <img
-            src={about.image}
-            alt={about.imageAlt || about.title}
-            className="w-80 md:block h-80 rounded object-cover"
-          />
-        </div>
-        <div className="flex flex-col gap-6 flex-1">
-          <div>
-            <span className="text-sm font-semibold text-amber-500 uppercase tracking-wide">{about.eyebrow}</span>
-            <h2 className={`text-4xl md:text-5xl font-bold mt-2 mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-              {about.title}
-            </h2>
-          </div>
+        <img
+          src={about.image}
+          alt={about.imageAlt || about.title}
+          className="w-72 h-72 md:w-80 md:h-80 shrink-0 rounded-3xl object-cover shadow-xl shadow-amber-500/10 ring-1 ring-line"
+        />
+        <div className="flex flex-col gap-5 flex-1">
+          <SectionHeader eyebrow={about.eyebrow} title={about.title} align="left" spacing="tight" />
           {about.paragraphs.map((paragraph, index) => (
-            <p key={index} className={`text-lg leading-relaxed ${theme === "dark" ? "text-gray-300" : "text-gray-600"}`}>
+            <p key={index} className="text-lg leading-relaxed text-ink-muted">
               {paragraph}
             </p>
           ))}
-          <a
-            href={about.ctaHref || "#contact"}
-            className="inline-flex items-center gap-2 px-6 py-3 w-fit rounded bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors"
-          >
-            <Phone /> {about.ctaLabel}
+          <a href={about.ctaHref || "#contact"} className={`${button()} w-fit`}>
+            <Phone className="w-4 h-4" /> {about.ctaLabel}
           </a>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

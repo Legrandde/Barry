@@ -24,7 +24,11 @@ export interface SiteSection {
   whatsappNumber: string;
   footerDescription: string;
   footerTagline: string;
+  /** Visite virtuelle 3D (par défaut) ou page classique */
+  experience?: SiteExperience;
 }
+
+export type SiteExperience = "tour" | "classic";
 
 export interface ThemeSection {
   accentColor: string;
@@ -33,7 +37,7 @@ export interface ThemeSection {
   bodyFont: string;
 }
 
-export type HeroLayout = "classic" | "centered" | "editorial" | "poster" | "minimal";
+export type HeroLayout = "classic" | "centered" | "editorial" | "poster" | "minimal" | "gallery";
 
 export interface HeroSection {
   layout?: HeroLayout;

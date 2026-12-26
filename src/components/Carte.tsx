@@ -1,44 +1,44 @@
-import { Cpu, Smartphone, Server, Lightbulb } from "lucide-react";
-import { useTheme } from "../contexts/ThemeContext";
+import { Cpu, Smartphone, Server, Lightbulb, Code, Database, Cloud, Rocket, Wrench } from "lucide-react";
+import type { ReactNode } from "react";
+import { card, cx, iconBox } from "./ui/styles";
 
 interface CarteProps {
-    title: string;
-    description: string;
+  title: string;
+  description: string;
+  icon?: string;
 }
 
-const icons: Record<string, React.ReactNode> = {
-    'Développement Web': <Cpu size={32} />,
-    'Développement Mobile': <Smartphone size={32} />,
-    'Architecture & API': <Server size={32} />,
-    'Consulting Tech': <Lightbulb size={32} />
+// Icône choisie dans le CMS (champ « icon » du service) ; l'ancien choix par titre reste en repli
+const ICONS: Record<string, ReactNode> = {
+  web: <Cpu size={28} />,
+  cpu: <Cpu size={28} />,
+  mobile: <Smartphone size={28} />,
+  server: <Server size={28} />,
+  api: <Server size={28} />,
+  consulting: <Lightbulb size={28} />,
+  lightbulb: <Lightbulb size={28} />,
+  code: <Code size={28} />,
+  database: <Database size={28} />,
+  cloud: <Cloud size={28} />,
+  rocket: <Rocket size={28} />,
+  tools: <Wrench size={28} />,
 };
 
-export default function Carte({ title, description }: CarteProps){
-    const { theme } = useTheme();
+const LEGACY_TITLE_ICONS: Record<string, string> = {
+  "Développement Web": "web",
+  "Développement Mobile": "mobile",
+  "Architecture & API": "server",
+  "Consulting Tech": "consulting",
+};
 
-    return(
-        <div className={`flex flex-col p-6 rounded transition-all duration-300 hover:-translate-y-1 ${
-            theme === 'dark' 
-                ? 'bg-gray-700/50 border border-gray-600/50 hover:border-amber-500/50' 
-                : 'bg-white border border-gray-200 hover:border-amber-300'
-        }`}>
-            <div className={`inline-flex p-3 rounded w-fit mb-4 ${
-                theme === 'dark' ? 'bg-amber-500/20' : 'bg-amber-50'
-            }`}>
-                <div className="text-amber-500">
-                    {icons[title] || <Cpu size={32} />}
-                </div>
-            </div>
-            <h3 className={`text-xl font-bold mb-2 ${
-                theme === 'dark' ? 'text-white' : 'text-gray-900'
-            }`}>
-                {title}
-            </h3>
-            <p className={`text-sm leading-relaxed ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-            }`}>
-                {description}
-            </p>
-        </div>
-    )
+export default function Carte({ title, description, icon }: CarteProps) {
+  const key = (icon && ICONS[icon.toLowerCase()] ? icon.toLowerCase() : LEGACY_TITLE_ICONS[title]) ?? "web";
+
+  return (
+    <div className={cx(card, "flex flex-col p-6 hover:-translate-y-1")}>
+      <div className={cx(iconBox, "p-3 w-fit mb-4")}>{ICONS[key] ?? ICONS.web}</div>
+      <h3 className="text-xl font-bold mb-2 text-ink">{title}</h3>
+      <p className="text-sm leading-relaxed text-ink-muted">{description}</p>
+    </div>
+  );
 }

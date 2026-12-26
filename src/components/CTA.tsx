@@ -1,17 +1,15 @@
 import { motion } from "framer-motion";
-import { useTheme } from "../contexts/ThemeContext";
+import { PhoneCall, ArrowRight, Mail } from "lucide-react";
 import { useContent } from "../contexts/content";
 import { track } from "../services/analytics";
-import { PhoneCall, ArrowRight, Mail } from "lucide-react";
+import { Section } from "./ui/Section";
+import { button, cx } from "./ui/styles";
 
 export default function CTA() {
-  const { theme } = useTheme();
   const { cta } = useContent();
 
   const renderTitle = () => {
-    if (!cta.highlightWord || !cta.title.includes(cta.highlightWord)) {
-      return cta.title;
-    }
+    if (!cta.highlightWord || !cta.title.includes(cta.highlightWord)) return cta.title;
     const [before, ...rest] = cta.title.split(cta.highlightWord);
     return (
       <>
@@ -23,94 +21,47 @@ export default function CTA() {
   };
 
   return (
-    <section className={`py-20 px-4 md:px-8 relative overflow-hidden ${theme === "dark" ? "bg-gray-900" : "bg-white"}`} id="cta">
-      <div className="absolute inset-0 opacity-5">
-        <div
-          className={`absolute inset-0 ${theme === "dark" ? "bg-gray-800" : "bg-gray-100"}`}
-          style={{
-            backgroundImage: "radial-gradient(circle, currentColor 1px, transparent 1px)",
-            backgroundSize: "50px 50px",
-          }}
-        />
-      </div>
+    <Section id="cta" width="narrow" className="relative overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6 }}
+        className="relative text-center p-8 md:p-12 rounded-3xl bg-surface-muted border border-line overflow-hidden"
+      >
+        {/* Halo d'accent discret */}
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl" aria-hidden="true" />
 
-      <div className="max-w-4xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className={`text-center p-8 md:p-12 rounded ${
-            theme === "dark" ? "bg-gray-800/50 border border-gray-700/50" : "bg-gray-50 border border-gray-200"
-          }`}
-        >
-          <motion.h2
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className={`text-3xl md:text-5xl font-bold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}
-          >
-            {renderTitle()}
-          </motion.h2>
+        <h2 className="relative text-3xl md:text-5xl font-bold mb-4 text-ink tracking-tight">{renderTitle()}</h2>
+        <p className="relative text-lg md:text-xl mb-8 text-ink-muted">{cta.description}</p>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.3 }}
-            className={`text-lg md:text-xl mb-8 ${theme === "dark" ? "text-gray-300" : "text-gray-600"}`}
-          >
-            {cta.description}
-          </motion.p>
+        <div className="relative flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <motion.a href={cta.primaryCtaHref || "#contact"} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className={button("primary", "lg")}>
+            <Mail className="w-5 h-5" />
+            {cta.primaryCtaLabel}
+            <ArrowRight className="w-5 h-5" />
+          </motion.a>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-          >
+          {cta.secondaryCtaLabel && (
             <motion.a
-              href={cta.primaryCtaHref || "#contact"}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-8 py-4 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded transition-colors shadow-lg"
+              href={cta.secondaryCtaHref || "#contact"}
+              onClick={() => track("phone_click")}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className={cx(button("outline", "lg"), "bg-surface")}
             >
-              <Mail />
-              {cta.primaryCtaLabel}
-              <ArrowRight />
+              <PhoneCall className="w-5 h-5" />
+              {cta.secondaryCtaLabel}
             </motion.a>
-
-            {cta.secondaryCtaLabel && (
-              <motion.a
-                href={cta.secondaryCtaHref || "#contact"}
-                onClick={() => track("phone_click")}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className={`flex items-center gap-2 px-8 py-4 border-2 border-amber-500 font-semibold rounded transition-colors ${
-                  theme === "dark" ? "bg-gray-800 text-white hover:bg-gray-700" : "bg-white text-amber-600 hover:bg-amber-50"
-                }`}
-              >
-                <PhoneCall />
-                {cta.secondaryCtaLabel}
-              </motion.a>
-            )}
-          </motion.div>
-
-          {cta.footnote && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.5 }}
-              className={`mt-8 pt-8 border-t ${theme === "dark" ? "border-gray-700" : "border-gray-200"}`}
-            >
-              <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>{cta.footnote}</p>
-            </motion.div>
           )}
-        </motion.div>
-      </div>
-    </section>
+        </div>
+
+        {cta.footnote && (
+          <div className="relative mt-8 pt-8 border-t border-line">
+            <p className="text-sm text-ink-muted">{cta.footnote}</p>
+          </div>
+        )}
+      </motion.div>
+    </Section>
   );
 }

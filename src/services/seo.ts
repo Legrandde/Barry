@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, LANGUAGES } from "../i18n";
 import type { SiteContent } from "../types/content";
 
 function setMeta(attr: "name" | "property", key: string, content: string) {
@@ -28,7 +29,7 @@ function absoluteUrl(path: string): string {
 }
 
 /** Met à jour les balises SEO (title, meta, Open Graph, Twitter, canonical, JSON-LD) depuis le CMS. */
-export function applySeo(content: SiteContent) {
+export function applySeo(content: SiteContent, lang: string = DEFAULT_LANGUAGE) {
   const fullName = `${content.site.firstName} ${content.site.lastName}`.trim();
   const title = content.site.tagline ? `${fullName} — ${content.site.tagline}` : fullName;
   const description = content.hero.description || content.site.footerDescription;
@@ -53,6 +54,8 @@ export function applySeo(content: SiteContent) {
   if (ogImage) setMeta("name", "twitter:image", ogImage);
 
   setCanonical(canonicalUrl);
+  setMeta("property", "og:locale", (LANGUAGES.find((l) => l.code === lang)?.locale ?? "fr-FR").replace("-", "_"));
+  setAlternateLanguages();
 
   // Mise à jour du JSON-LD Person
   const ldEl = document.getElementById("jsonld-person");
@@ -77,6 +80,25 @@ export function applySeo(content: SiteContent) {
       sameAs: sameAs.length > 0 ? sameAs : undefined,
     };
     ldEl.textContent = JSON.stringify(jsonLd);
+  }
+}
+
+/** Liens hreflang : indiquent aux moteurs de recherche les versions du site dans chaque langue. */
+function setAlternateLanguages() {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const entries: Array<[string, string]> = [
+    ...LANGUAGES.map((l): [string, string] => [l.code, l.code === DEFAULT_LANGUAGE ? base : `${base}?lang=${l.code}`]),
+    ["x-default", base],
+  ];
+  for (const [hreflang, href] of entries) {
+    let link = document.head.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${hreflang}"]`);
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "alternate";
+      link.hreflang = hreflang;
+      document.head.appendChild(link);
+    }
+    link.href = href;
   }
 }
 

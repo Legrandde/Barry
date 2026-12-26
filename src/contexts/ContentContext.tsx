@@ -1,12 +1,16 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { currentLanguage, type LanguageCode } from "../i18n";
 import { fetchSiteContent } from "../services/api";
+import { contentCacheKey } from "../services/contentCache";
 import { applyTheme } from "../services/theme";
 import { applySeo } from "../services/seo";
 import { defaultContent } from "../data/defaultContent";
 import type { SiteContent } from "../types/content";
 import { ContentContext } from "./content";
 
-export const CONTENT_CACHE_KEY = "barry-portfolio-content-v1";
+// Une copie en cache par langue : affichage immédiat, même si l'API est lente ou indisponible
+const cacheKey = contentCacheKey;
 const FALLBACK_DELAY_MS = 2500;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -21,9 +25,10 @@ function withDefaults(data: SiteContent): SiteContent {
   return merged as unknown as SiteContent;
 }
 
-function readCache(): SiteContent {
+function readCache(lang: LanguageCode): SiteContent {
   try {
-    const cached = localStorage.getItem(CONTENT_CACHE_KEY);
+    // Sans traduction en cache, le contenu français sert de repli en attendant l'API
+    const cached = localStorage.getItem(cacheKey(lang)) ?? localStorage.getItem(cacheKey("fr"));
     return cached ? withDefaults(JSON.parse(cached) as SiteContent) : defaultContent;
   } catch {
     return defaultContent;
@@ -31,7 +36,16 @@ function readCache(): SiteContent {
 }
 
 export function ContentProvider({ children }: { children: ReactNode }) {
-  const [content, setContent] = useState<SiteContent>(readCache);
+  const { i18n } = useTranslation();
+  const lang = currentLanguage();
+  const [content, setContent] = useState<SiteContent>(() => readCache(lang));
+  const [loadedLang, setLoadedLang] = useState(lang);
+
+  // Changement de langue : on affiche tout de suite la version en cache de cette langue
+  if (loadedLang !== lang) {
+    setLoadedLang(lang);
+    setContent(readCache(lang));
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,12 +53,12 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       setContent((current) => current ?? defaultContent);
     }, FALLBACK_DELAY_MS);
 
-    fetchSiteContent(controller.signal)
+    fetchSiteContent(lang, controller.signal)
       .then((data) => {
         const merged = withDefaults(data);
         setContent(merged);
         try {
-          localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(data));
+          localStorage.setItem(cacheKey(lang), JSON.stringify(data));
         } catch {
           // Stockage indisponible (navigation privée...)
         }
@@ -58,15 +72,15 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [lang]);
 
   useLayoutEffect(() => {
     applyTheme(content.theme);
   }, [content.theme]);
 
   useEffect(() => {
-    applySeo(content);
-  }, [content]);
+    applySeo(content, i18n.language);
+  }, [content, i18n.language]);
 
   return <ContentContext.Provider value={content}>{children}</ContentContext.Provider>;
 }

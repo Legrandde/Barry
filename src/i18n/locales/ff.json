@@ -1,0 +1,116 @@
+{
+  "nav": {
+    "home": "Jaɓɓorgo",
+    "about": "Baɗte am",
+    "services": "Golle",
+    "skills": "Ganndal",
+    "parcours": "Laawol am",
+    "formation": "Jaŋde",
+    "projects": "Porose",
+    "testimonials": "Seedeeji",
+    "contact": "Jokkondiral"
+  },
+  "header": {
+    "contact": "Jokkondiral",
+    "toggleTheme": "Waylu nooneere",
+    "openMenu": "Uddit menu",
+    "language": "Ɗemngal"
+  },
+  "projects": {
+    "learnMore": "Ɓeydu humpito",
+    "type": {
+      "web": "Web",
+      "mobile": "Cinndel",
+      "desktop": "Ordinateer",
+      "other": "Goɗɗum"
+    }
+  },
+  "projectModal": {
+    "close": "Uddu",
+    "stack": "Kuutorɗe",
+    "visitSite": "Yiy lowre ndee",
+    "demo": "Holluɓe",
+    "screenshot": "{{title}} — natal {{index}}"
+  },
+  "formation": {
+    "achievements": "Ko mi waɗi"
+  },
+  "testimonials": {
+    "previous": "Seedeeyaagal adinngal",
+    "next": "Seedeeyaagal garowngal",
+    "goTo": "Yah to seedeeyaagal {{index}}"
+  },
+  "contact": {
+    "name": "Innde e jettoore",
+    "email": "Iimeel",
+    "phone": "Cinndel (so a yiɗii)",
+    "subject": "Ko faati e mum",
+    "message": "Mesaas...",
+    "sending": "Nana neldee...",
+    "required": "Hiɓnu nokkuuji fof ɗi poti.",
+    "success": "Mesaas oo yettii !",
+    "genericError": "Juumre waɗii. Fuɗɗito goɗɗum.",
+    "networkError": "Waawaa jokkude e sarworde nde. Ƴeewto jokkondiral maa, fuɗɗito.",
+    "validationError": "Ƴeewto ko mbinndu-ɗaa (innde, iimeel moƴƴo, ko faati e mum, mesaas alkule 5 ɓuri).",
+    "sendFailed": "Neldugol ngol waawaa. Fuɗɗito seeɗa."
+  },
+  "footer": {
+    "quickLinks": "Jokkorɗe yaawɗe",
+    "contact": "Jokkondiral",
+    "rights": "© {{year}} {{name}}. Hakkeeji fof ndeenaama."
+  },
+  "common": {
+    "loading": "Nana loowa...",
+    "whatsapp": "Winndu e WhatsApp"
+  },
+  "hero": {
+    "contactMe": "Jokkondir e am",
+    "available": "Mi heɓii ngam porose kese",
+    "webMobile": "Web e Cinndel",
+    "approach": "Mbaylaandi laaɓndi, yaawndi, ndi ŋabbii e porodwi."
+  },
+  "walkin": {
+    "kicker": "Bismillaa e galeri am",
+    "hint1": "Ŋabbu ngam yahde yeeso",
+    "hint2": "Dobo e porose ngam ɓadaade",
+    "hintFocus1": "Dobo e porose oo ngam uddit mo",
+    "hintFocus2": "Échap walla dobo e sera ngam rutto",
+    "open": "Uddit porose oo",
+    "passing": "Aɗa feƴƴa",
+    "allProjects": "Yiy porose fof",
+    "previous": "Porose adiiɗo",
+    "next": "Porose garoowo"
+  },
+  "tour": {
+    "classic": "Yamre ɓooyndi",
+    "tourMode": "Yillaare 3D",
+    "loading": "Yillaare ndee ena udditoo…",
+    "hintDesktop": "Yiilir molette walla fereeji ngam yahde yeeso",
+    "hintTouch": "Daasir dow ngam yahde yeeso",
+    "enter": "Yiilir ngam naatde",
+    "previous": "Suudu ɓennundu",
+    "next": "Suudu garoowu",
+    "map": "Karte yillaare",
+    "viewProject": "Yiy golle ndee",
+    "writeMessage": "Winndu ɓataake",
+    "close": "Uddu",
+    "stop": "Suudu {{current}} e {{total}}",
+    "project": "Golle {{current}} / {{total}}",
+    "theme": "Waylu nooneeji",
+    "rooms": {
+      "hero": "Damal",
+      "about": "Baɗte am",
+      "services": "Nokku golle",
+      "skills": "Ganndal",
+      "projects": "Galeri",
+      "parcours": "Laawol",
+      "formation": "Jaŋde",
+      "testimonials": "Seedeeji",
+      "contact": "Jokkondiral"
+    },
+    "quote1": "« Winndu, tag, rokku. »",
+    "quote2": "« Kala ko famɗi ena fawi. »",
+    "start": "Fuɗɗo",
+    "officeKicker": "Golle maa fuɗɗoto ɗoo"
+  }
+}

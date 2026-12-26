@@ -1,11 +1,21 @@
 import { Quote, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { useTheme } from "../contexts/ThemeContext";
+import { useTranslation } from "react-i18next";
 import { useContent } from "../contexts/content";
+import { Section, SectionHeader } from "./ui/Section";
+import { cx } from "./ui/styles";
+
+const itemVariants = {
+  hidden: { opacity: 0, x: 50 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.5 } },
+};
+
+const navButton =
+  "absolute top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface text-ink border border-line shadow-lg hover:bg-surface-muted transition-colors cursor-pointer";
 
 export default function Testimonials() {
-  const { theme } = useTheme();
+  const { t } = useTranslation();
   const { testimonials } = useContent();
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -15,119 +25,68 @@ export default function Testimonials() {
   const safeIndex = currentIndex % items.length;
   const current = items[safeIndex];
 
-  const nextTestimonial = () => setCurrentIndex((prev) => (prev + 1) % items.length);
-  const prevTestimonial = () => setCurrentIndex((prev) => (prev - 1 + items.length) % items.length);
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.2 } },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, x: 50 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.5 } },
-    exit: { opacity: 0, x: -50, transition: { duration: 0.3 } },
-  };
+  const next = () => setCurrentIndex((prev) => (prev + 1) % items.length);
+  const previous = () => setCurrentIndex((prev) => (prev - 1 + items.length) % items.length);
 
   return (
-    <section className={`py-16 px-4 md:px-8 ${theme === "dark" ? "bg-gray-800" : "bg-gray-50"}`} id="testimonials">
-      <div className="max-w-6xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+    <Section id="testimonials" tone="muted" width="narrow">
+      <SectionHeader eyebrow={testimonials.eyebrow} title={testimonials.title} description={testimonials.description} />
+
+      <div className="relative">
+        <motion.figure
+          key={safeIndex}
+          variants={itemVariants}
+          initial="hidden"
+          animate="visible"
+          className="p-8 md:p-12 rounded-3xl bg-card border border-line"
         >
-          <span className="text-sm font-semibold text-amber-500 uppercase tracking-wide">{testimonials.eyebrow}</span>
-          <h2 className={`text-4xl md:text-5xl font-bold mt-2 mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-            {testimonials.title}
-          </h2>
-          <p className={`text-lg max-w-2xl mx-auto ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            {testimonials.description}
-          </p>
-        </motion.div>
+          <Quote className="mx-auto mb-6 text-amber-500" size={40} />
 
-        <motion.div variants={containerVariants} initial="hidden" whileInView="visible" viewport={{ once: true }} className="relative">
-          <div className="relative overflow-hidden rounded">
-            <motion.div
-              key={safeIndex}
-              variants={itemVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className={`p-8 md:p-12 rounded ${
-                theme === "dark" ? "bg-gray-700/50 border border-gray-600/50" : "bg-white border border-gray-200"
-              }`}
-            >
-              <div className="flex justify-center mb-6">
-                <Quote className="text-amber-500" size={40} />
-              </div>
-
-              <div className="flex justify-center gap-1 mb-6">
-                {[...Array(current.rating)].map((_, i) => (
-                  <Star fill="currentColor" key={i} className="text-amber-400" size={20} />
-                ))}
-              </div>
-
-              <p className={`text-lg md:text-xl text-center mb-8 italic ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-                "{current.text}"
-              </p>
-
-              <div className="flex flex-col items-center">
-                {current.image && (
-                  <img
-                    src={current.image}
-                    alt={current.name}
-                    className="w-20 h-20 rounded-full object-cover mb-4 border-4 border-amber-500"
-                  />
-                )}
-                <h4 className={`text-xl font-bold ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{current.name}</h4>
-                <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                  {current.role}
-                  {current.company ? ` - ${current.company}` : ""}
-                </p>
-              </div>
-            </motion.div>
-
-            {items.length > 1 && (
-              <>
-                <button
-                  onClick={prevTestimonial}
-                  className={`absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full transition-colors ${
-                    theme === "dark" ? "bg-gray-700 hover:bg-gray-600 text-white" : "bg-white hover:bg-gray-100 text-gray-800"
-                  } shadow-lg`}
-                  aria-label="Témoignage précédent"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  onClick={nextTestimonial}
-                  className={`absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full transition-colors ${
-                    theme === "dark" ? "bg-gray-700 hover:bg-gray-600 text-white" : "bg-white hover:bg-gray-100 text-gray-800"
-                  } shadow-lg`}
-                  aria-label="Témoignage suivant"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="flex justify-center gap-2 mt-6">
-            {items.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentIndex(index)}
-                className={`w-3 h-3 rounded-full transition-all ${
-                  index === safeIndex ? "bg-amber-500 w-8" : theme === "dark" ? "bg-gray-600" : "bg-gray-300"
-                }`}
-                aria-label={`Aller au témoignage ${index + 1}`}
-              />
+          <div className="flex justify-center gap-1 mb-6" aria-label={`${current.rating}/5`}>
+            {Array.from({ length: current.rating }, (_, i) => (
+              <Star fill="currentColor" key={i} className="text-amber-400" size={20} />
             ))}
           </div>
-        </motion.div>
+
+          <blockquote className="text-lg md:text-xl text-center mb-8 italic text-ink-body">“{current.text}”</blockquote>
+
+          <figcaption className="flex flex-col items-center">
+            {current.image && (
+              <img src={current.image} alt={current.name} className="w-20 h-20 rounded-full object-cover mb-4 ring-4 ring-amber-500" />
+            )}
+            <span className="text-xl font-bold text-ink">{current.name}</span>
+            <span className="text-sm text-ink-muted">
+              {current.role}
+              {current.company ? ` — ${current.company}` : ""}
+            </span>
+          </figcaption>
+        </motion.figure>
+
+        {items.length > 1 && (
+          <>
+            <button onClick={previous} className={cx(navButton, "left-2 md:-left-5")} aria-label={t("testimonials.previous")}>
+              <ChevronLeft size={20} />
+            </button>
+            <button onClick={next} className={cx(navButton, "right-2 md:-right-5")} aria-label={t("testimonials.next")}>
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
       </div>
-    </section>
+
+      {items.length > 1 && (
+        <div className="flex justify-center gap-2 mt-6">
+          {items.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => setCurrentIndex(index)}
+              className={cx("h-2.5 rounded-full transition-all cursor-pointer", index === safeIndex ? "bg-amber-500 w-8" : "bg-field-line w-2.5")}
+              aria-label={t("testimonials.goTo", { index: index + 1 })}
+              aria-current={index === safeIndex}
+            />
+          ))}
+        </div>
+      )}
+    </Section>
   );
 }
