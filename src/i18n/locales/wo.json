@@ -140,6 +140,21 @@
     },
     "free": "Doxantu",
     "freeHintDesktop": "ZQSD walla fett yi ngir dox, diriil ngir xool, klike ci suuf ngir dem fa",
-    "freeHintTouch": "Joystick bi ngir dox, diriil ngir xool"
+    "freeHintTouch": "Joystick bi ngir dox, diriil ngir xool",
+    "guide": {
+      "next": "Maa ngi lay topp",
+      "welcome": "Dalal ak jàmm sama kër! Toppal ma, ma wone la ko.",
+      "about": "Fii ngay xam kan laa.",
+      "services": "Lii mooy sama liggéeyukaay: li ma la mën a defal lépp.",
+      "skills": "Yii ñooy jumtukaay yi may jëfandikoo bés bu nekk.",
+      "projects": "Sama galeri. Kaay, ma wone la sama liggéey yi benn benn.",
+      "project": "Klikeel ci benn kaadar ngir gis liggéey bi.",
+      "parcours": "Sama yoon, jéego ci jéego.",
+      "formation": "Fii laay wax ci sama njàng.",
+      "testimonials": "Li ñi ma liggéeyandool di wax.",
+      "contact": "Toogal. Bësal butoŋ « Tàmbali » bi ci sama kaw, nu waxtaan ci sa projet.",
+      "penalty": "Nu noppalu tuuti? Maa ngi dóor walla ma nekk góol. Yaa tànn.",
+      "hoops": "Nu dugal ay panier balaa ñuy dem kanam?"
+    }
   }
 }

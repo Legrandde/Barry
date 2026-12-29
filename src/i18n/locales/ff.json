@@ -140,6 +140,21 @@
     },
     "free": "Yiilagol",
     "freeHintDesktop": "ZQSD walla laañe ngam yahde, daasu ngam ndaarde, dobo e leydi ngam yahde ɗoon",
-    "freeHintTouch": "Joystick ngam yahde, daasu ngam ndaarde"
+    "freeHintTouch": "Joystick ngam yahde, daasu ngam ndaarde",
+    "guide": {
+      "next": "Mi rewii e maa",
+      "welcome": "Bisimilla e galle am! Rew e am, mi holla ma.",
+      "about": "Ɗoo anndataa ko mi hombo.",
+      "services": "Ɗoo woni nokku golle am: kala ko mbaawmi waɗande ma.",
+      "skills": "Ɗii ngoni kuutorɗe ɗe kuutortoomi ñalnde kala.",
+      "projects": "Galeri am. Ar, mi holla ma golle am go'o go'o.",
+      "project": "Dobo e kaadar ngam yiyde golle ɗee.",
+      "parcours": "Laawol am, taaɓal e taaɓal.",
+      "formation": "Ɗoo kaalanmi ma jaŋde am.",
+      "testimonials": "Ko yimɓe ɓe ngolldumi mbii.",
+      "contact": "Jooɗo. Ñoƴƴu butoŋ « Fuɗɗo » dow am, kaalen golle maa.",
+      "penalty": "Fooften seeɗa? Mi fiya walla mi reena. Ko aan suɓotoo.",
+      "hoops": "Naatnen paniyeeji seeɗa hade men jokkude?"
+    }
   }
 }

@@ -3,6 +3,9 @@
 // du portfolio (panneau HTML posé sur un mur) et la galerie accroche les projets au mur droit.
 import * as THREE from "three";
 
+/** Bureau final : distance entre le mur du fond et le fauteuil */
+export const OFFICE_CHAIR = 0.8;
+
 export type RoomKey = "hero" | "about" | "services" | "skills" | "projects" | "parcours" | "formation" | "testimonials" | "contact";
 
 export type GameKind = "penalty" | "hoops";
@@ -134,17 +137,15 @@ export const gameCenterZ = (room: RoomGeom) => (room.z0 + room.z1) / 2 - 1.2;
 /** Caméra du basket : derrière le tireur, le panier dans le haut de l'image. */
 export function hoopsPose(room: RoomGeom): Pose {
   const opp = room.side === "left" ? 1 : -1;
-  return { pos: new THREE.Vector3(opp * (HALF_W - 6), 1.75, gameCenterZ(room)), dir: new THREE.Vector3(opp, 0.02, 0).normalize() };
+  return { pos: new THREE.Vector3(opp * (HALF_W - 7.6), 2.15, gameCenterZ(room)), dir: new THREE.Vector3(opp, -0.03, 0).normalize() };
 }
 
-/** Caméra du jeu : derrière le ballon (tireur) ou derrière le but, à travers le mur (gardien). */
-export function gamePose(room: RoomGeom, vp: Viewport, role: "shoot" | "keep"): Pose {
+/** Caméra des penaltys, façon jeu vidéo : derrière le tireur et au-dessus de lui, face au but. */
+export function gamePose(room: RoomGeom, vp: Viewport): Pose {
   const opp = room.side === "left" ? 1 : -1;
   const tanH = Math.tan(THREE.MathUtils.degToRad(vp.fov / 2)) * (vp.width / vp.height);
   const fit = 1.75 / tanH;
-  const zg = gameCenterZ(room);
-  if (role === "shoot") return { pos: new THREE.Vector3(opp * (GAME_GOAL_X - Math.min(8.4, Math.max(5.4, fit))), 1.35, zg), dir: new THREE.Vector3(opp, -0.1, 0).normalize() };
-  return { pos: new THREE.Vector3(opp * (GAME_GOAL_X + Math.max(2.7, fit)), 1.25, zg), dir: new THREE.Vector3(-opp, -0.08, 0).normalize() };
+  return { pos: new THREE.Vector3(opp * (GAME_GOAL_X - Math.min(8.6, Math.max(7.2, fit))), 2.35, gameCenterZ(room)), dir: new THREE.Vector3(opp, -0.17, 0).normalize() };
 }
 
 export interface Viewport {
@@ -192,7 +193,7 @@ export function stopPoses(layout: Layout, stops: TourStop[], vp: Viewport, panel
   return stops.map((stop) => {
     const room = layout.rooms.find((r) => r.key === stop.room)!;
     if (stop.game === "hoops") return hoopsPose(room);
-    if (stop.game) return gamePose(room, vp, "shoot");
+    if (stop.game) return gamePose(room, vp);
     if (stop.room === "hero") return heroCamera(room.z0, vp.width < 820 || vp.width < vp.height);
     if (room.side === "front" && room.doorX === null) {
       // Bureau final : on se tient devant le bureau, l'affiche au-dessus, le tout dans le cadre
@@ -578,9 +579,9 @@ export function buildWorld(scene: THREE.Scene, layout: Layout, opts: WorldOption
 
 /**
  * Double porte de la dernière salle (le bureau) : fermée de loin, elle s'ouvre vers l'intérieur
- * quand la caméra approche. Renvoie la fonction de mise à jour (position z de la caméra), ou null.
+ * quand la caméra approche. Renvoie la fonction de mise à jour (position z de la caméra et du guide), ou null.
  */
-export function buildFinalDoor(scene: THREE.Scene, layout: Layout, accent: string, track: Track): ((camZ: number) => boolean) | null {
+export function buildFinalDoor(scene: THREE.Scene, layout: Layout, accent: string, track: Track): ((camZ: number, guideZ: number) => boolean) | null {
   const n = layout.rooms.length;
   const before = layout.rooms[n - 2];
   if (!before || before.doorX === null || before.key === "hero") return null;
@@ -621,8 +622,9 @@ export function buildFinalDoor(scene: THREE.Scene, layout: Layout, accent: strin
   const right = leaf(-1);
   const doorZ = before.z1;
   let last = -1;
-  return (camZ: number) => {
-    const d = camZ - doorZ; // distance devant la porte
+  return (camZ: number, guideZ: number) => {
+    // La porte s'ouvre aussi devant le guide, qui passe le premier
+    const d = Math.min(camZ, guideZ + 2.6) - doorZ;
     const u = THREE.MathUtils.clamp((4.2 - d) / 3.0, 0, 1);
     const open = u * u * (3 - 2 * u);
     if (Math.abs(open - last) < 1e-4) return false;

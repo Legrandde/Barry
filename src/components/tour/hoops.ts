@@ -1,7 +1,9 @@
 // Mini-jeu de basket : on vise à gauche ou à droite, on maintient pour doser, on relâche pour tirer.
 // Repère local : mur du panier en z = 0, le terrain s'étend vers +z.
 import * as THREE from "three";
-import { GAME_IDLE, SHOTS, type GameOutcome, type GameState, type MiniGame } from "./games";
+import { poseWith, sampleClip, type Clip, type PosePatch } from "./actor";
+import { ANKLE } from "./avatar";
+import { GAME_IDLE, SHOTS, fieldFrame, type GameOptions, type GameOutcome, type GameState, type MiniGame } from "./games";
 import { HALF_W, HOOP_Y, gameCenterZ, type RoomGeom } from "./world";
 
 type Track = <T extends { dispose: () => void }>(o: T) => T;
@@ -17,6 +19,9 @@ const ANGLE = THREE.MathUtils.degToRad(64);
 const V_MIN = 4.6;
 const V_MAX = 8.4;
 const TOLERANCE = 0.35; // demi-largeur de la zone verte (m/s)
+const RELEASE_Y = 2.28; // le ballon quitte la main en haut du saut
+const RELEASE_Z = 0.34; // devant lui
+const LEAVE = 0.24; // entre le relâchement et le départ du ballon (s)
 // Positions de tir successives [x, z]
 const SPOTS: Array<[number, number]> = [
   [0, 3.2],
@@ -28,7 +33,25 @@ const SPOTS: Array<[number, number]> = [
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: string; onChange: (s: GameState) => void }, track: Track): MiniGame {
+/** Ballon armé devant le front, genoux fléchis */
+const SET: PosePatch = {
+  hips: [0, -0.15, -0.05], hipsRot: [0.12, 0, 0], spine: [0.12, 0, 0], head: [-0.2, 0, 0],
+  handR: [-0.11, 1.5, 0.2], handL: [0.135, 1.53, 0.22], elbowR: [-0.35, -1, 0.35], elbowL: [0.7, -1, 0.2],
+  wristR: [-0.7, 0.4, 0], wristL: [-0.1, 0.2, 0], curlL: [0.12, 0.12], curlR: [0.12, 0.12],
+  footL: [0.13, ANKLE, -0.03], footR: [-0.13, ANKLE, 0.05],
+};
+const LOW: PosePatch = { ...SET, hips: [0, -0.06, -0.02], handR: [-0.13, 1.1, 0.27], handL: [0.14, 1.12, 0.28], wristR: [-0.2, 0.3, 0] };
+/** Tir en suspension : impulsion, extension, fouetté du poignet, réception */
+const SHOT: Clip = [
+  [0, SET],
+  [0.12, { ...SET, hips: [0, -0.02, 0], hipsRot: [0.02, 0, 0], spine: [0, 0, 0], handR: [-0.1, 1.68, 0.2], handL: [0.13, 1.69, 0.22], footRotL: [0.35, 0.1, 0], footRotR: [0.35, -0.1, 0], root: [0, 0, 0.03] }],
+  [LEAVE, { ...SET, hips: [0, 0, 0.01], hipsRot: [-0.03, 0, 0], spine: [-0.05, 0, 0], handR: [-0.09, 1.88, 0.25], handL: [0.15, 1.8, 0.2], wristR: [0.3, 0.4, 0], footRotL: [0.7, 0.1, 0], footRotR: [0.7, -0.1, 0], root: [0, 0, 0.2] }],
+  [0.42, { ...SET, hips: [0, 0, 0.01], hipsRot: [-0.02, 0, 0], spine: [-0.03, 0, 0], handR: [-0.1, 1.86, 0.3], handL: [0.22, 1.62, 0.2], wristR: [1.15, 0.4, 0], footRotL: [0.5, 0.1, 0], footRotR: [0.5, -0.1, 0], root: [0, 0, 0.13] }],
+  [0.56, { ...SET, hips: [0, -0.1, -0.03], spine: [0.06, 0, 0], handR: [-0.12, 1.8, 0.3], handL: [0.25, 1.4, 0.2], wristR: [1.15, 0.4, 0], footRotL: [0, 0.15, 0], footRotR: [0, -0.15, 0], root: [0, 0, 0] }],
+  [1, { ...SET, hips: [0, -0.01, 0], hipsRot: [0, 0, 0], spine: [0, 0, 0], handR: [-0.2, 1.45, 0.34], handL: [0.27, 1.0, 0.12], wristR: [1, 0.3, 0], root: [0, 0, 0] }],
+];
+
+export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: GameOptions, track: Track): MiniGame {
   const opp = room.side === "left" ? 1 : -1;
   const root = new THREE.Group();
   root.position.set(opp * HALF_W, 0, gameCenterZ(room));
@@ -169,6 +192,7 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
   let swish = 0;
   const plane = new THREE.Plane();
   const tmp = new THREE.Vector3();
+  const gaze = new THREE.Vector3();
 
   const powerOf = (t: number) => 1 - Math.abs(1 - ((t / 1.15) % 2)); // monte puis redescend
   /** Vitesse qui fait passer le ballon au centre du cercle depuis la position actuelle */
@@ -179,21 +203,60 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
   };
   const barY = (power: number) => (power - 0.5) * BAR_H;
 
+  // Le personnage de la visite tient le ballon
+  const field = fieldFrame(root);
+  const hero = o.hero;
+  const spot = field.at(o.compact ? 0.7 : 1.05, 2.75).clone();
+  const stand = new THREE.Vector3();
+  const palm = new THREE.Vector3();
+  let placed = false;
+  let left = true; // ballon parti
+  let held = false;
+  let bounce = 0;
+  const yawTo = () => Math.atan2(-stand.x, RIM_Z - stand.z);
+  /** Point du corps du personnage (repère du terrain) */
+  const ofHero = (x: number, y: number, z: number, out: THREE.Vector3) => {
+    const s = Math.sin(hero.yaw);
+    const c = Math.cos(hero.yaw);
+    return root.worldToLocal(out.set(hero.pos.x + x * c + z * s, y, hero.pos.z - x * s + z * c));
+  };
+  /** Dribble de la main droite : la main suit le ballon en haut de sa course */
+  const dribble = (dt: number) => {
+    bounce = (bounce + dt / 0.62) % 1;
+    const w = 1 - Math.abs(2 * bounce - 1); // 0 en haut, 1 au sol
+    const y = BALL_R + 0.02 + 0.68 * (1 - w * w);
+    ofHero(-0.33, y, 0.34, palm);
+    if (held && ball.position.distanceTo(palm) > 0.35) ball.position.lerp(palm, 1 - Math.exp(-14 * dt));
+    else ball.position.copy(palm);
+    ball.rotation.x += dt * 4;
+    const hand = Math.max(y + 0.13, 0.84);
+    hero.overlay = { handR: [-0.31, hand, 0.27], elbowR: [-0.6, 0, -1], wristR: [-0.9, 0.9, 0], curlR: [0.15, 0.15], handL: [0.31, 0.98, 0.16], hips: [0, -0.05, 0], spine: [0.1, 0, 0] };
+  };
+
   const reset = () => {
     const [x, z] = SPOTS[state.outcomes.length % SPOTS.length];
-    from.set(x, 1.35, z);
-    ball.position.copy(from);
+    from.set(x, RELEASE_Y, z);
+    const d = Math.hypot(x, z - RIM_Z);
+    stand.set(x + (x / d) * RELEASE_Z, 0, z + ((z - RIM_Z) / d) * RELEASE_Z);
+    placed = false;
+    left = false;
+    held = true;
+    hero.pose(null, 0.35);
     ball.rotation.set(0.3, 0.5, 0.2);
     vel.set(0, 0, 0);
     charge = null;
     clock = 0;
     scored = false;
     const on = state.mode === "hoops";
-    gauge.visible = reticle.visible = on;
-    gauge.position.set(x + 0.32, from.y, z);
+    gauge.visible = reticle.visible = false;
+    gauge.position.set(x + (o.compact ? 0.48 : 0.62), 1.55, z);
     zone.position.y = barY((idealSpeed() - V_MIN) / (V_MAX - V_MIN));
     cursor.position.y = barY(0);
-    if (!on) ball.position.set(0.9, BALL_R + 0.02, 2.4); // au repos sur le parquet
+    if (!on) {
+      ball.position.set(0.45, BALL_R + 0.02, 2.5); // au repos sur le parquet
+      hero.overlay = null;
+      held = false;
+    }
     shadow.position.set(ball.position.x, 0.03, ball.position.z);
   };
   reset();
@@ -246,15 +309,17 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
 
   return {
     playing: () => state.mode !== "idle",
-    keeping: () => false,
+    spot,
     start: () => {
       aimX = 0;
+      hero.gesture(null);
       set({ mode: "hoops", phase: "ready", outcomes: [] });
       reset();
     },
     stop: () => {
       if (state.mode === "idle") return;
       set(GAME_IDLE);
+      hero.gesture(null);
       reset();
     },
     aim: (ray) => {
@@ -266,13 +331,15 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
       aimX = clamp(aimX + dx * 0.4, -1.2, 1.2);
     },
     press: () => {
-      if (state.mode === "hoops" && state.phase === "ready" && clock > 0.2 && charge === null) charge = 0;
+      if (state.mode === "hoops" && state.phase === "ready" && placed && charge === null) {
+        charge = 0;
+        hero.overlay = null;
+      }
     },
     release: () => {
       if (charge === null || state.phase !== "ready") return;
       let speed = V_MIN + (V_MAX - V_MIN) * powerOf(charge);
       charge = null;
-      ball.position.copy(from); // le tir part de la hauteur qui a servi à calculer la zone verte
       // Légère aide : un dosage dans la zone verte est ramené près du tir idéal
       const ideal = idealSpeed();
       if (Math.abs(speed - ideal) < TOLERANCE) speed = ideal + (speed - ideal) * 0.15;
@@ -285,25 +352,50 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
     },
     update: (dt) => {
       if (state.mode === "idle") return false;
+      hero.lookAt = placed && state.phase === "ready" ? root.localToWorld(gaze.set(0, HOOP_Y, RIM_Z)) : ball.getWorldPosition(gaze);
       clock += dt;
       const ready = state.phase === "ready";
-      gauge.visible = reticle.visible = ready;
+      gauge.visible = reticle.visible = ready && placed;
       reticle.position.x = aimX;
       if (ready) {
+        const w = root.localToWorld(gaze.copy(stand));
+        if (hero.walkTo(w.x, w.z, field.yaw(yawTo()), 2.4, dt)) placed = true;
         if (charge !== null) {
           charge += dt;
           cursor.position.y = barY(powerOf(charge));
+          const k = clamp(charge / 0.32, 0, 1);
+          const e = k * k * (3 - 2 * k);
+          hero.pose(poseWith(sampleClip([[0, LOW], [1, SET]], e)), 0.16);
+          ofHero(0.01, 1.2 + 0.42 * e, 0.36 - 0.05 * e, palm);
+          ball.position.lerp(palm, 1 - Math.exp(-22 * dt));
+        } else dribble(dt);
+      } else if (!left) {
+        // Extension du tir : le ballon monte avec les mains et part au sommet
+        const u = clamp(clock / LEAVE, 0, 1);
+        hero.pose(poseWith(sampleClip(SHOT, clock)), 0.06);
+        ofHero(0.01, 1.62, 0.31, palm);
+        ball.position.lerpVectors(palm, from, u * u * (1.5 - 0.5 * u));
+        if (u >= 1) {
+          left = true;
+          held = false;
+          clock = 0;
+          ball.position.copy(from); // la hauteur qui a servi à calculer la zone verte
         }
-        ball.position.y = from.y + (charge === null ? Math.sin(clock * 3) * 0.012 : -0.05);
       } else {
+        hero.pose(state.phase === "flight" && clock + LEAVE < 1 ? poseWith(sampleClip(SHOT, clock + LEAVE)) : null, 0.3);
         for (let i = 0; i < 6; i++) physics(dt / 6);
         const fell = ball.position.y < HOOP_Y - 0.5 && vel.y < 0;
         if (state.phase === "flight" && (scored || (fell && clock > 0.5) || clock > 4)) {
           clock = 0;
           const outcome: GameOutcome = scored ? "goal" : "miss";
           set({ phase: "result", outcomes: [...state.outcomes, outcome] });
+          hero.pose(null, 0.25);
+          hero.gesture(scored ? "cheer" : "sorry", 1.1);
         } else if (state.phase === "result" && clock > 1.3) {
-          if (state.outcomes.length >= SHOTS) set({ phase: "over" });
+          if (state.outcomes.length >= SHOTS) {
+            set({ phase: "over" });
+            if (state.outcomes.filter((x) => x === "goal").length >= 3) hero.gesture("cheer", 2.5);
+          }
           else {
             set({ phase: "ready" });
             reset();
@@ -313,7 +405,8 @@ export function buildHoops(scene: THREE.Scene, room: RoomGeom, o: { accent: stri
       swish = Math.max(0, swish - dt * 1.6);
       net.scale.set(1 + 0.12 * Math.sin(swish * 18) * swish, 1 + 0.25 * Math.sin(swish * 14) * swish, 1 + 0.12 * Math.sin(swish * 18) * swish);
       shadow.position.set(ball.position.x, 0.03, ball.position.z);
-      return state.phase !== "over";
+      hero.update(dt);
+      return true;
     },
   };
 }

@@ -6,3 +6,7 @@ calathea     : calathea_orbifolia_01 (variant a)
 anthurium    : anthurium_botany_01 (variant a)
 
 Simplified, quantized and converted to WebP textures with glTF-Transform.
+
+barry, rival : bodies from Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox),
+Copyright (c) 2020 Microsoft, MIT License (full text in LICENSE-rocketbox.txt).
+Head reshaped, textures repainted, mesh merged and quantized for this site.

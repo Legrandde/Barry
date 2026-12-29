@@ -104,3 +104,11 @@ body::-webkit-scrollbar,
 *::-webkit-scrollbar {
   display: none;
 }
+
+/* Visite 3D : paroles du guide, mot après mot */
+@keyframes speech-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes word-in {
+  from { opacity: 0; }
+}

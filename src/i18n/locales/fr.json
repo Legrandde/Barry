@@ -139,7 +139,22 @@
       "hoopsMiss": "Raté !"
     },
     "free": "Balade libre",
-    "freeHintDesktop": "ZQSD ou flèches pour marcher, glisser pour regarder, clic au sol pour s'y rendre",
-    "freeHintTouch": "Joystick pour marcher, glisse pour regarder"
+    "freeHintDesktop": "ZQSD ou flèches pour marcher, glisser pour tourner la caméra, clic au sol pour s'y rendre",
+    "freeHintTouch": "Joystick pour marcher, glisse pour tourner la caméra",
+    "guide": {
+      "next": "Je te suis",
+      "welcome": "Bienvenue chez moi ! Suis-moi, je te fais visiter.",
+      "about": "Ici, tu découvres qui je suis.",
+      "services": "Voici mon atelier : tout ce que je peux faire pour toi.",
+      "skills": "Ça, ce sont les outils que j'utilise au quotidien.",
+      "projects": "Ma galerie. Viens, je te montre mes projets un par un.",
+      "project": "Clique sur un cadre pour voir le projet en détail.",
+      "parcours": "Mon parcours, étape par étape.",
+      "formation": "C'est ici que je raconte ma formation.",
+      "testimonials": "Ce que disent les gens avec qui j'ai travaillé.",
+      "contact": "Installe-toi. Appuie sur le bouton « Commencer », juste au-dessus, et parlons de ton projet.",
+      "penalty": "Une petite pause ? Je tire, ou je garde le but. À toi de choisir.",
+      "hoops": "On marque quelques paniers avant de continuer ?"
+    }
   }
 }

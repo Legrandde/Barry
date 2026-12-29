@@ -18,9 +18,13 @@ import { ProjectCaption, RoomPanel } from "./TourPanels";
 import GameHud from "./GameHud";
 import Joystick from "./Joystick";
 import { GAME_IDLE, type GameMode, type GameState, type MiniGame } from "./games";
+import GuideSpeech from "./GuideSpeech";
+import { createActor } from "./actor";
+import { BARRY } from "./avatar";
+import { createGuide } from "./guide";
 import { buildHoops } from "./hoops";
 import { buildPenalty } from "./penalty";
-import { createWalker, type Obstacle } from "./walker";
+import { createSpace, createWalker, type Obstacle } from "./walker";
 import {
   FRAME_H,
   FRAME_W,
@@ -33,7 +37,6 @@ import {
   buildSegments,
   buildWorld,
   gameCenterZ,
-  gamePose,
   hoopsRoomOf,
   poseAt,
   salonOf,
@@ -177,6 +180,9 @@ export default function VirtualTour(props: VirtualTourProps) {
   const [free, setFree] = useState(false);
   const [freeHint, setFreeHint] = useState(false);
   const [game, setGame] = useState<GameState>(GAME_IDLE);
+  // Arrêt que le guide est en train de présenter
+  const [speech, setSpeech] = useState<{ stop: number; welcome: boolean } | null>(null);
+  const welcomed = useRef(false);
 
   // La page ne défile plus : la visite occupe l'écran
   useEffect(() => {
@@ -243,25 +249,29 @@ export default function VirtualTour(props: VirtualTourProps) {
       track
     );
     const obstacles: Obstacle[] = furnish(scene, layout, theme, accent, track, () => (needsRender = true));
+    // Le guide : le personnage qui mène la visite et joue les parties
+    const guideActor = createActor(scene, BARRY, track, reducedMotion);
     // Mini-jeux : penaltys dans le salon, basket dans une autre salle
+    const gameOptions = { accent, compact, hero: guideActor, still: reducedMotion, onChange: setGame };
     const games = stops.flatMap((s, stop) => {
       const room = s.game && layout.rooms.find((r) => r.key === s.room);
       if (!room) return [];
       const opp = room.side === "left" ? 1 : -1;
       const zg = gameCenterZ(room);
-      if (s.game === "hoops") return [{ stop, room, opp, zg, game: buildHoops(scene, room, { accent, onChange: setGame }, track) }];
+      if (s.game === "hoops") return [{ stop, room, opp, zg, game: buildHoops(scene, room, gameOptions, track) }];
       const goal = [opp * 3.9, opp * HALF_W].sort((a, b) => a - b);
-      obstacles.push([goal[0], goal[1], zg - 1.6, zg + 1.6]);
-      return [{ stop, room, opp, zg, game: buildPenalty(scene, room, { accent, compact, onChange: setGame }, track) }];
+      obstacles.push([goal[0], goal[1], zg - 1.75, zg + 1.75]);
+      return [{ stop, room, opp, zg, game: buildPenalty(scene, room, gameOptions, track) }];
     });
     let active: MiniGame | null = null; // partie en cours
     // Hall : portrait et mâts
     obstacles.push([-0.6, 0.6, -3.2, -2.7], [-4.5, -4.1, -7.7, -7.3], [2.7, 3.1, -7.7, -7.3]);
-    const walker = createWalker(layout, obstacles);
+    const space = createSpace(layout, obstacles);
+    const walker = createWalker(layout, space, compact ? 3.3 : 2.9);
+    const guide = createGuide(guideActor, layout, stops, space, new Map(games.map((g) => [g.stop, g.game.spot])), reducedMotion);
     let walking = false;
     let blend: { from: Pose; start: number } | null = null;
     let lastPose: Pose = { pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1) };
-    let keepPose: Pose | null = null;
     const finalDoor = buildFinalDoor(scene, layout, accent, track);
     // Hall d'entrée façon affiche : mots géants du titre sur les murs, portrait, logos flottants
     const roleWords = (hero.role || `${hero.firstName} ${hero.lastName}`).trim().split(/\s+/);
@@ -312,6 +322,24 @@ export default function VirtualTour(props: VirtualTourProps) {
       return { obj, el, stop: stops.findIndex((s) => s.project === k) };
     });
 
+    // Toile de premier plan (voir drawInFront)
+    const front = document.createElement("canvas");
+    front.className = "absolute inset-0 w-full h-full pointer-events-none";
+    mount.appendChild(front);
+    const ctx = front.getContext("2d")!;
+    const sizes = new Map<HTMLElement, [number, number]>();
+    const panelRo = new ResizeObserver((entries) => entries.forEach(({ target }) => sizes.set(target as HTMLElement, [(target as HTMLElement).offsetWidth, (target as HTMLElement).offsetHeight])));
+    [...panelObjects, ...captionObjects].forEach(({ el }) => panelRo.observe(el));
+    guideActor.avatar.onReady = () => (needsRender = true);
+    guideActor.group.traverse((o) => o.layers.enable(1));
+    // Lumière douce qui l'accompagne, côté caméra : le visage reste lisible dans les pièces sombres
+    const glow = theme === "dark" ? 6.5 : 3;
+    const spotlight = new THREE.PointLight("#fff0dc", glow, 6, 1.4);
+    scene.add(spotlight);
+    scene.traverse((o) => {
+      if (o instanceof THREE.Light) o.layers.enable(1);
+    });
+
     // ── Cadrage : poses des arrêts selon la taille de l'écran ─────────────────
     let width = 1;
     let height = 1;
@@ -340,8 +368,9 @@ export default function VirtualTour(props: VirtualTourProps) {
       });
       poses = stopPoses(layout, stops, vp, (room) => ({ w: panelWidth(room) * M_PER_PX, h: (maxPx.get(room) ?? 600) * M_PER_PX }));
       segments = buildSegments(layout, stops, poses);
-      const salon = games.find((g) => stops[g.stop].game === "penalty");
-      keepPose = salon ? gamePose(salon.room, vp, "keep") : null;
+      guide.arrange(poses, (q) => poseAt(q, poses, segments).pos, { fov: camera.fov, aspect: camera.aspect, compact });
+      front.width = renderer.domElement.width;
+      front.height = renderer.domElement.height;
       needsRender = true;
     };
 
@@ -374,15 +403,14 @@ export default function VirtualTour(props: VirtualTourProps) {
     };
     const quitGame = () => {
       if (!active) return;
-      if (active.keeping()) flashVeil();
-      else blend = { from: lastPose, start: performance.now() };
+      blend = { from: lastPose, start: performance.now() };
       active.stop();
       active = null;
       needsRender = true;
     };
     const setWalking = (on: boolean) => {
       if (walking === on) return;
-      if (on) walker.enter(lastPose);
+      if (on) walker.enter(guideActor.pos.x, guideActor.pos.z, lastPose.dir);
       else {
         walker.release();
         p = Math.round(p);
@@ -402,6 +430,13 @@ export default function VirtualTour(props: VirtualTourProps) {
       quitGame();
       setWalking(!walking);
     };
+    /** Durée d'un déplacement : au rythme du guide, qui marche devant */
+    const travelTime = (from: number, to: number) => {
+      const [a, b] = from < to ? [from, to] : [to, from];
+      let metres = 0;
+      for (let i = Math.floor(a); i < b; i++) metres += guide.distance(i) * (Math.min(b, i + 1) - Math.max(a, i));
+      return clamp(500 + metres * 330, 1100, 5000);
+    };
     const goTo = (target: number) => {
       quitGame();
       setWalking(false);
@@ -416,23 +451,22 @@ export default function VirtualTour(props: VirtualTourProps) {
         needsRender = true;
         return;
       }
-      const dist = Math.abs(to - p);
-      if (dist < 0.001) return;
-      glide = { from: p, to, start: performance.now(), dur: Math.min(4200, 1100 + 800 * dist) };
+      if (Math.abs(to - p) < 0.001) return;
+      glide = { from: p, to, start: performance.now(), dur: travelTime(p, to) };
       needsRender = true;
     };
     const step = (d: number) => goTo((glide ? glide.to : Math.round(p)) + d);
     const play = (mode: Exclude<GameMode, "idle">) => {
       const entry = games.find((g) => (stops[g.stop].game === "hoops") === (mode === "hoops"));
       if (!entry) return;
-      if (mode === "keep" || active?.keeping()) flashVeil(); // la caméra change de côté
-      else if (!active) blend = { from: lastPose, start: performance.now() };
+      if (!active) blend = { from: lastPose, start: performance.now() };
       glide = null;
       v = 0;
       p = entry.stop;
       look = lookTarget = parallax = parallaxTarget = 0;
       walker.release();
       active = entry.game;
+      guideActor.presence = 1;
       active.start(mode);
       needsRender = true;
     };
@@ -453,7 +487,7 @@ export default function VirtualTour(props: VirtualTourProps) {
       if (walking) return walker.push(clamp(-e.deltaY, -150, 150) * 0.008);
       glide = null;
       const dy = clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -150, 150);
-      v = clamp(v + dy * 0.0042, -3, 3);
+      v = clamp(v + dy * 0.0034, -1.7, 1.7);
       lastInput = now;
       lookTarget = 0;
       if (Math.abs(dy) > 2) setMoves((m) => m + 1);
@@ -663,9 +697,97 @@ export default function VirtualTour(props: VirtualTourProps) {
     const Y = new THREE.Vector3(0, 1, 0);
     const tmp = new THREE.Vector3();
     let shown = -1;
+    let arrived = -1;
+    let ready3d = false;
     let hashShown = "";
     let prevTime = performance.now();
     let raf = 0;
+    // Le HTML est toujours peint au-dessus de la 3D : quand le guide passe devant un panneau, on le
+    // redessine seul, détouré, sur une toile placée au premier plan.
+    const corner = new THREE.Vector3();
+    const project = (x: number, y: number, z: number, m?: THREE.Matrix4) => {
+      corner.set(x, y, z);
+      if (m) corner.applyMatrix4(m);
+      corner.applyMatrix4(camera.matrixWorldInverse);
+      if (corner.z > -0.05) return null;
+      corner.applyMatrix4(camera.projectionMatrix);
+      return [((corner.x + 1) / 2) * front.width, ((1 - corner.y) / 2) * front.height];
+    };
+    let dirty = false;
+    const drawInFront = () => {
+      if (dirty) ctx.clearRect(0, 0, front.width, front.height);
+      dirty = false;
+      if (!guideActor.group.visible) return;
+      const { x, z } = guideActor.pos;
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [dx, dy] of [[-0.75, -0.1], [0.75, -0.1], [-0.75, 2.2], [0.75, 2.2]]) {
+        for (const dz of [-0.75, 0.75]) {
+          const c = project(x + dx, dy, z + dz);
+          if (!c) return;
+          box[0] = Math.min(box[0], c[0]);
+          box[1] = Math.min(box[1], c[1]);
+          box[2] = Math.max(box[2], c[0]);
+          box[3] = Math.max(box[3], c[1]);
+        }
+      }
+      box[0] = Math.max(0, Math.floor(box[0]));
+      box[1] = Math.max(0, Math.floor(box[1]));
+      box[2] = Math.min(front.width, Math.ceil(box[2]));
+      box[3] = Math.min(front.height, Math.ceil(box[3]));
+      if (box[0] >= box[2] || box[1] >= box[3]) return;
+      const clip = new Path2D();
+      let any = false;
+      for (const { obj, el } of [...panelObjects, ...captionObjects]) {
+        const size = sizes.get(el);
+        if (!obj.visible || !size) continue;
+        const [w, h] = [size[0] / 2, size[1] / 2];
+        obj.updateMatrixWorld();
+        const quad = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([a, b]) => project(a, b, 0, obj.matrixWorld));
+        if (quad.some((c) => !c)) {
+          clip.rect(0, 0, front.width, front.height);
+          any = true;
+          continue;
+        }
+        const q = quad as number[][];
+        const xs = q.map((c) => c[0]);
+        const ys = q.map((c) => c[1]);
+        if (Math.max(...xs) < box[0] || Math.min(...xs) > box[2] || Math.max(...ys) < box[1] || Math.min(...ys) > box[3]) continue;
+        q.forEach((c, i) => (i ? clip.lineTo(c[0], c[1]) : clip.moveTo(c[0], c[1])));
+        clip.closePath();
+        any = true;
+      }
+      if (!any) return;
+      const background = scene.background;
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      camera.layers.set(1);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      scene.background = background;
+      ctx.save();
+      ctx.clip(clip);
+      const [x0, y0, x1, y1] = box;
+      ctx.drawImage(renderer.domElement, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      ctx.restore();
+      dirty = true;
+    };
+
+    // Fluidité avant tout : si l'appareil peine, on baisse la définition par paliers
+    let ratio = renderer.getPixelRatio();
+    let slow = { since: 0, frames: 0 };
+    const adapt = (now: number) => {
+      slow.frames += 1;
+      const span = now - slow.since;
+      if (span < 1500) return;
+      const mean = span / slow.frames;
+      if (slow.since && slow.frames > 12 && mean > 23 && mean < 120 && ratio > 1) {
+        ratio = Math.max(1, ratio - 0.35);
+        renderer.setPixelRatio(ratio);
+        resize();
+      }
+      slow = { since: now, frames: 0 };
+    };
+
     const updatePanels = (camPos: THREE.Vector3, camDir: THREE.Vector3) => {
       const apply = (el: HTMLElement, obj: CSS3DObject, opacity: number) => {
         tmp.copy(obj.position).sub(camPos);
@@ -720,7 +842,7 @@ export default function VirtualTour(props: VirtualTourProps) {
         const atStop = Math.abs(p - Math.round(p)) < 0.0005;
         if (!atStop && Math.abs(v) < 0.3 && now - lastInput > 140) {
           const target = lastDir > 0 ? (frac > 0.12 ? Math.ceil(p) : Math.floor(p)) : frac < 0.88 ? Math.floor(p) : Math.ceil(p);
-          glide = { from: p, to: target, start: now, dur: 450 + 900 * Math.abs(target - p) };
+          glide = { from: p, to: target, start: now, dur: travelTime(p, target) };
         }
       }
       if (moved) lookTarget = 0;
@@ -733,18 +855,26 @@ export default function VirtualTour(props: VirtualTourProps) {
         hall.animate(now);
         moved = true;
       }
-      if (active?.update(dt)) moved = true;
+      if (dialogOpen() && ready3d && !glide && !needsRender && !active) return; // une fenêtre couvre la visite
+      if (active?.update(dt, true)) moved = true;
       if (walking && !active) {
         if (dialogOpen()) walker.release();
         if (walker.update(dt)) moved = true;
-        p = stopNear(walker.pose().pos);
+        const body = walker.body();
+        p = stopNear(tmp.set(body.x, 0, body.z));
       }
-      if (blend) moved = true;
+      if (blend || !reducedMotion) moved = true; // le guide respire, marche et parle
       if (!moved && !needsRender) return;
+      ready3d = true;
+      games.forEach((g) => {
+        if (g.game !== active) g.game.update(dt, Math.abs(guideActor.pos.z - g.zg) < 14);
+      });
+      guide.update(dt, active ? "game" : walking ? "walk" : "tour", p, camera.position, walking ? walker.body() : null);
+      if (!active) guideActor.update(dt);
       needsRender = false;
       pRef.current = p;
 
-      const pose = active?.keeping() && keepPose ? keepPose : walking && !active ? walker.pose() : poseAt(p, poses, segments);
+      const pose = walking && !active ? walker.pose() : poseAt(p, poses, segments);
       if (blend) {
         const u = reducedMotion ? 1 : clamp((now - blend.start) / 900, 0, 1);
         const k = glideEase(u);
@@ -767,11 +897,18 @@ export default function VirtualTour(props: VirtualTourProps) {
         }
       }
       lastPose = { pos: pos.clone(), dir: dir.clone() };
-      finalDoor?.(pos.z);
+      finalDoor?.(pos.z, guideActor.pos.z);
       camera.position.copy(pos);
       camera.lookAt(tmp.copy(pos).add(dir));
+      tmp.copy(pos).sub(guideActor.pos).setY(0).normalize();
+      // Assis au bureau, il est plus loin : lumière plus basse et plus forte
+      spotlight.intensity = glow * (1 + 1.3 * guideActor.seat);
+      spotlight.position.set(guideActor.pos.x + tmp.x * 1.7 + tmp.z * 0.7, 2.35 - 0.45 * guideActor.seat, guideActor.pos.z + tmp.z * 1.7 - tmp.x * 0.7);
+      camera.updateMatrixWorld();
       updatePanels(pos, dir);
+      drawInFront();
       renderer.render(scene, camera);
+      adapt(now);
       css.render(cssScene, camera);
 
       // Mini-plan
@@ -783,6 +920,17 @@ export default function VirtualTour(props: VirtualTourProps) {
         dot.setAttribute("transform", `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${ang.toFixed(1)})`);
       }
       const idx = Math.round(p);
+      // Arrivé à un arrêt : le guide présente l'endroit
+      const here = !glide && !walking && !active && Math.abs(p - idx) < 0.0005 ? idx : -1;
+      if (here !== arrived) {
+        arrived = here;
+        const welcome = here > 0 && here < last && !welcomed.current;
+        if (here > 0) {
+          welcomed.current = true;
+          if (!reducedMotion) guide.present(here, welcome);
+        }
+        setSpeech(here > 0 ? { stop: here, welcome } : null);
+      }
       if (idx !== shown) {
         shown = idx;
         setCurrent(idx);
@@ -801,6 +949,8 @@ export default function VirtualTour(props: VirtualTourProps) {
       cancelAnimationFrame(raf);
       window.clearTimeout(readyTimer);
       ro.disconnect();
+      panelRo.disconnect();
+      front.remove();
       window.removeEventListener("hashchange", onHash);
       mount.removeEventListener("pointerdown", onDown);
       mount.removeEventListener("pointermove", onMove);
@@ -821,6 +971,7 @@ export default function VirtualTour(props: VirtualTourProps) {
       css.domElement.remove();
       api.current = null;
       setGame(GAME_IDLE);
+      setSpeech(null);
       setFree(false);
     };
     // initialStop ne sert qu'au premier montage ; t suit i18n.language
@@ -850,7 +1001,10 @@ export default function VirtualTour(props: VirtualTourProps) {
   const roomIndex = rooms.indexOf(currentRoom);
   const firstStopOf = (room: RoomKey) => stops.findIndex((s) => s.room === room && s.project === undefined);
   const fullName = `${hero.firstName} ${hero.lastName}`.trim();
-  const showHint = !short && ready && moves < 2 && !currentStop?.game && !free && !(compact && currentRoom === "hero");
+  // Paroles du guide : une phrase par salle ; dans la galerie, seulement devant le premier projet
+  const saying = speech && stops[speech.stop];
+  const sayKey = !saying || short || free || game.mode !== "idle" ? null : saying.game ?? (saying.project === undefined ? (saying.room === "hero" ? null : saying.room) : saying.project === 0 ? "project" : null);
+  const showHint = !sayKey && !short && ready && moves < 2 && !currentStop?.game && !free && !(compact && currentRoom === "hero");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-surface text-ink select-none">
@@ -961,6 +1115,15 @@ export default function VirtualTour(props: VirtualTourProps) {
       <div data-tour-ui className={cx("absolute z-20 bottom-0 inset-x-0 flex flex-col items-center gap-3 pointer-events-none", short ? "pb-1.5" : "pb-[max(1rem,env(safe-area-inset-bottom))]")}>
         {showHint && (
           <p className="px-4 py-2 rounded-full bg-ink/80 text-surface text-[13px] font-medium">{compact ? t("tour.hintTouch") : t("tour.hintDesktop")}</p>
+        )}
+        {sayKey && speech && (
+          <GuideSpeech
+            key={speech.stop}
+            name={hero.firstName}
+            text={`${speech.welcome ? `${t("tour.guide.welcome")} ` : ""}${t(`tour.guide.${sayKey}`)}`}
+            compact={compact}
+            onNext={speech.stop < stops.length - 1 && !saying?.game ? () => api.current?.step(1) : undefined}
+          />
         )}
         <div className="pointer-events-auto flex items-center gap-2 max-w-full px-3">
           <button

@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { createPlants, type PlantKind } from "./plants";
 import type { Obstacle } from "./walker";
-import { H, HALF_W, gameCenterZ, hoopsRoomOf, salonOf, type Layout, type RoomGeom } from "./world";
+import { OFFICE_CHAIR, H, HALF_W, gameCenterZ, hoopsRoomOf, salonOf, type Layout, type RoomGeom } from "./world";
 
 type Track = <T extends { dispose: () => void }>(o: T) => T;
 
@@ -381,15 +381,15 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     part(g, cyl, std(accent, { rough: 0.3, metal: 0.5 }), 0.008, 0.16, 0.008, -0.18, 0.81, 0.05).rotation.set(Math.PI / 2, 0, 0.9);
     // Écran tourné vers le fauteuil (on en voit le dos), lampe de bureau, tasse
     const metal = std(c.metal, { metal: 0.6, rough: 0.4 });
-    part(g, box, metal, 0.05, 0.22, 0.05, 0.45, 0.9, -0.2);
-    part(g, box, std("#2b2b2e", { rough: 0.4, metal: 0.3 }), 0.72, 0.44, 0.04, 0.45, 1.18, -0.2);
+    part(g, box, metal, 0.05, 0.16, 0.05, 0.78, 0.86, -0.12);
+    part(g, box, std("#2b2b2e", { rough: 0.4, metal: 0.3 }), 0.58, 0.36, 0.035, 0.78, 1.07, -0.12).rotation.y = 0.5;
     part(g, cyl, metal, 0.08, 0.02, 0.08, -0.85, 0.8, -0.2);
     part(g, cylLow, metal, 0.012, 0.45, 0.012, -0.85, 1.02, -0.2);
     const shade = part(g, cone, std(accent, { rough: 0.6 }), 0.09, 0.12, 0.09, -0.77, 1.24, -0.12);
     shade.rotation.z = -0.7;
     (shade.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-    part(g, cyl, std("#efe8dc", { rough: 0.3 }), 0.045, 0.1, 0.045, 0.95, 0.84, 0.15);
-    tablePlant(g, 1.0, 0.79, -0.22, 1.2);
+    part(g, cyl, std("#efe8dc", { rough: 0.3 }), 0.045, 0.1, 0.045, 0.42, 0.84, 0.12);
+    tablePlant(g, 1.0, 0.79, 0.2, 1);
     return g;
   };
 
@@ -556,7 +556,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
         // Bureau de réception face au visiteur, sous l'affiche « Commencer »
         const zd = room.z1 + 1.55;
         rug(room, 4.2, 3.6, 0, zd + 0.6, 0);
-        place(officeChair(fabric), 0, zd - 0.75, 0.12);
+        place(officeChair(fabric), 0, room.z1 + OFFICE_CHAIR, 0);
         place(receptionDesk(), 0, zd, 0);
         place(guestChair(c.fabrics[(i + 2) % c.fabrics.length]), -1.25, zd + 1.35, Math.PI - 0.35);
         place(guestChair(c.fabrics[(i + 2) % c.fabrics.length]), 1.25, zd + 1.35, Math.PI + 0.35);

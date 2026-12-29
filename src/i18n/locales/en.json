@@ -139,7 +139,22 @@
       "hoopsMiss": "Missed!"
     },
     "free": "Free walk",
-    "freeHintDesktop": "WASD or arrows to walk, drag to look around, click the floor to go there",
-    "freeHintTouch": "Joystick to walk, drag to look around"
+    "freeHintDesktop": "WASD or arrows to walk, drag to turn the camera, click the floor to go there",
+    "freeHintTouch": "Joystick to walk, drag to turn the camera",
+    "guide": {
+      "next": "I'll follow you",
+      "welcome": "Welcome to my place! Follow me, I'll show you around.",
+      "about": "This is where you find out who I am.",
+      "services": "Here's my workshop: everything I can do for you.",
+      "skills": "These are the tools I use every day.",
+      "projects": "My gallery. Come on, I'll show you my projects one by one.",
+      "project": "Click a frame to see the project in detail.",
+      "parcours": "My journey, step by step.",
+      "formation": "This is where I talk about my education.",
+      "testimonials": "What the people I've worked with have to say.",
+      "contact": "Have a seat. Press the “Start” button just above me and let's talk about your project.",
+      "penalty": "Quick break? I can take the shots or go in goal. Your call.",
+      "hoops": "Shall we score a few baskets before moving on?"
+    }
   }
 }
