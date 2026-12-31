@@ -216,7 +216,7 @@ export default function VirtualTour(props: VirtualTourProps) {
 
     const scene = new THREE.Scene();
     const cssScene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 120);
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
     const disposables: Array<{ dispose: () => void }> = [];
     const track = <T extends { dispose: () => void }>(o: T) => (disposables.push(o), o);
 
@@ -689,7 +689,9 @@ export default function VirtualTour(props: VirtualTourProps) {
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     document.addEventListener("click", onClick, true);
-    const ro = new ResizeObserver(resize);
+    // Redimensionner vide la toile : on attend l'image suivante, qui la redessine aussitôt
+    let resized = false;
+    const ro = new ResizeObserver(() => (resized = true));
     ro.observe(mount);
     resize();
 
@@ -775,12 +777,15 @@ export default function VirtualTour(props: VirtualTourProps) {
     // Fluidité avant tout : si l'appareil peine, on baisse la définition par paliers
     let ratio = renderer.getPixelRatio();
     let slow = { since: 0, frames: 0 };
+    let strikes = 0; // deux mesures lentes de suite : un simple à-coup de chargement ne compte pas
     const adapt = (now: number) => {
       slow.frames += 1;
       const span = now - slow.since;
       if (span < 1500) return;
       const mean = span / slow.frames;
-      if (slow.since && slow.frames > 12 && mean > 23 && mean < 120 && ratio > 1) {
+      strikes = slow.since && slow.frames > 12 && mean > 23 && mean < 120 ? strikes + 1 : 0;
+      if (strikes >= 2 && ratio > 1) {
+        strikes = 0;
         ratio = Math.max(1, ratio - 0.35);
         renderer.setPixelRatio(ratio);
         resize();
@@ -823,6 +828,10 @@ export default function VirtualTour(props: VirtualTourProps) {
       const dt = Math.min(0.05, (now - prevTime) / 1000);
       prevTime = now;
       let moved = false;
+      if (resized) {
+        resized = false;
+        resize();
+      }
 
       if (glide) {
         const u = clamp((now - glide.start) / glide.dur, 0, 1);
@@ -852,7 +861,7 @@ export default function VirtualTour(props: VirtualTourProps) {
       if (intro) moved = true;
       // Tuiles du hall : animation continue tant qu'on est dans l'entrée
       if (p < 1.3) {
-        hall.animate(now);
+        hall.animate(now, camera.position.z);
         moved = true;
       }
       if (dialogOpen() && ready3d && !glide && !needsRender && !active) return; // une fenêtre couvre la visite
@@ -872,6 +881,7 @@ export default function VirtualTour(props: VirtualTourProps) {
       guide.update(dt, active ? "game" : walking ? "walk" : "tour", p, camera.position, walking ? walker.body() : null);
       if (!active) guideActor.update(dt);
       needsRender = false;
+      adapt(now); // avant le dessin : changer de définition vide la toile
       pRef.current = p;
 
       const pose = walking && !active ? walker.pose() : poseAt(p, poses, segments);
@@ -908,7 +918,6 @@ export default function VirtualTour(props: VirtualTourProps) {
       updatePanels(pos, dir);
       drawInFront();
       renderer.render(scene, camera);
-      adapt(now);
       css.render(cssScene, camera);
 
       // Mini-plan

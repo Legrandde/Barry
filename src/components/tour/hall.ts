@@ -276,8 +276,8 @@ function buildFlag(scene: THREE.Scene, tex: THREE.Texture, poleX: number, z: num
 }
 
 export interface Hall {
-  /** Flottement des tuiles (appelé à chaque image tant que le hall est visible) */
-  animate: (time: number) => void;
+  /** Flottement des tuiles et halos (appelé à chaque image tant que le hall est visible) */
+  animate: (time: number, cameraZ: number) => void;
 }
 
 export function buildHall(scene: THREE.Scene, room: RoomGeom, o: HallOptions, track: Track): Hall {
@@ -411,8 +411,10 @@ export function buildHall(scene: THREE.Scene, room: RoomGeom, o: HallOptions, tr
   ];
 
   return {
-    animate: (time: number) => {
+    animate: (time: number, cameraZ: number) => {
       const t = time / 1000;
+      // La caméra traverse ces halos : ils s'effacent à son approche, sinon tout l'écran s'illumine d'un coup
+      [endGlow, halo].forEach((m) => (m.material.opacity = THREE.MathUtils.smoothstep(cameraZ - m.position.z, 0.3, m === halo ? 1.8 : 4.5)));
       flags.forEach((wave, i) => wave(t + i * 1.9));
       tiles.forEach(({ g, baseY, phase, rot }) => {
         g.position.y = baseY + Math.sin(t * 0.9 + phase) * 0.06;

@@ -446,6 +446,7 @@ export function buildWorld(scene: THREE.Scene, layout: Layout, opts: WorldOption
   // Sol, plafond et murs latéraux d'un seul tenant
   const floorTex = floorTexture(palette.floorA, palette.floorB, track);
   floorTex.repeat.set(2, L / 4);
+  floorTex.anisotropy = Math.min(8, opts.maxAnisotropy); // lames nettes au loin, sans scintillement
   const floor = new THREE.Mesh(track(new THREE.PlaneGeometry(2 * HALF_W, L)), track(new THREE.MeshBasicMaterial({ map: floorTex })));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, -L / 2);
@@ -499,9 +500,10 @@ export function buildWorld(scene: THREE.Scene, layout: Layout, opts: WorldOption
       box(partitionMat, dl + HALF_W, H, t, (-HALF_W + dl) / 2, H / 2, z - t / 2);
       box(partitionMat, HALF_W - dr, H, t, (dr + HALF_W) / 2, H / 2, z - t / 2);
       box(partitionMat, DOOR_W, H - DOOR_H, t, room.doorX, (H + DOOR_H) / 2, z - t / 2);
-      box(accentMat, 0.07, DOOR_H, t + 0.04, dl - 0.035, DOOR_H / 2, z - t / 2);
-      box(accentMat, 0.07, DOOR_H, t + 0.04, dr + 0.035, DOOR_H / 2, z - t / 2);
-      box(accentMat, DOOR_W + 0.14, 0.07, t + 0.04, room.doorX, DOOR_H + 0.035, z - t / 2);
+      // Le cadre déborde de 1 cm dans l'ouverture : sur le même plan que la cloison, les deux clignoteraient
+      box(accentMat, 0.08, DOOR_H, t + 0.04, dl - 0.03, DOOR_H / 2, z - t / 2);
+      box(accentMat, 0.08, DOOR_H, t + 0.04, dr + 0.03, DOOR_H / 2, z - t / 2);
+      box(accentMat, DOOR_W + 0.14, 0.08, t + 0.04, room.doorX, DOOR_H + 0.03, z - t / 2);
       // Enseigne de la salle suivante, au-dessus de la porte
       const next = layout.rooms[i + 1];
       if (next) {

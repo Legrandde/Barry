@@ -264,7 +264,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     shadow(g, w, d);
     const wood = std(c.wood, { rough: 0.65 });
     [-1, 1].forEach((s) => part(g, box, wood, 0.04, h, d, s * (w / 2 - 0.02), h / 2, 0));
-    part(g, box, std(c.woodDark), w, h, 0.02, 0, h / 2, -d / 2 + 0.01);
+    part(g, box, std(c.woodDark), w - 0.02, h - 0.02, 0.02, 0, h / 2, -d / 2 + 0.012); // en retrait des montants
     const shelves = 5;
     for (let i = 0; i <= shelves; i++) {
       const y = 0.05 + (i * (h - 0.1)) / shelves;
@@ -447,6 +447,7 @@ export function furnish(scene: THREE.Scene, layout: Layout, theme: "light" | "da
     }
     const tex = track(new THREE.CanvasTexture(cv));
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
     const m = new THREE.Mesh(plane, track(new THREE.MeshBasicMaterial({ map: tex })));
     m.rotation.x = -Math.PI / 2;
     m.scale.set(w, d, 1);
